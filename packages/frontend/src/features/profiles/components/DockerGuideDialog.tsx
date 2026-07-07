@@ -1,0 +1,61 @@
+import React, { useState } from "react";
+
+import { Copy, Terminal } from "lucide-react";
+
+import { copyToClipboard } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+interface DockerGuideDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function DockerGuideDialog({ open, onOpenChange }: DockerGuideDialogProps) {
+  const [copied, setCopied] = useState(false);
+  const command = "bash scripts/run-backend-dev.sh";
+
+  const handleCopy = async () => {
+    try {
+      await copyToClipboard(command);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error("Failed to copy", error);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Terminal className="text-primary h-5 w-5" />
+            Docker Environment Required
+          </DialogTitle>
+          <DialogDescription className="text-foreground pt-2 text-sm leading-relaxed">
+            The current server/node is not running on Linux.
+            <br />
+            BotZVN's Chromium core requires a Linux environment with Xvfb to function properly. Please run this Node via Docker.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex flex-col gap-2 pt-2 pb-4">
+          <p className="text-muted-foreground text-sm font-medium">Docker launch command:</p>
+          <div className="bg-muted flex items-center gap-2 rounded-md px-3 py-2">
+            <code className="flex-1 font-mono text-sm">{command}</code>
+            <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-foreground h-8 w-8" onClick={handleCopy} title="Copy command">
+              {copied ? <span className="text-xs font-medium text-green-600">Copied</span> : <Copy className="h-4 w-4" />}
+            </Button>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import type { ProxyData } from "@/lib/api";
-import { checkProxies,createProxies, deleteProxy, getProxies, updateProxy } from "@/lib/api";
+import { checkProxies, createProxies, deleteProxy, getProxies, updateProxy } from "@/lib/api";
 
 interface ProxyStore {
   proxies: ProxyData[];
@@ -77,22 +77,30 @@ export const useProxyStore = create<ProxyStore>((set, get) => ({
     try {
       // Mark as checking
       set((state) => ({
-        proxies: state.proxies.map(p => ids.includes(p.id) ? { ...p, latency: -1 } : p)
+        proxies: state.proxies.map((p) => (ids.includes(p.id) ? { ...p, latency: -1 } : p)),
       }));
 
       const { results } = await checkProxies(ids);
-      
+
       set((state) => {
-        const resultDict = results.reduce((acc, r) => {
-          acc[r.id] = r;
-          return acc;
-        }, {} as Record<string, any>);
+        const resultDict = results.reduce(
+          (acc, r) => {
+            acc[r.id] = r;
+            return acc;
+          },
+          {} as Record<string, any>,
+        );
 
         return {
           proxies: state.proxies.map((p) => {
             const res = resultDict[p.id];
             if (res) {
-              return { ...p, status: res.status, latency: res.latency, country_code: res.country_code };
+              return {
+                ...p,
+                status: res.status,
+                latency: res.latency,
+                country_code: res.country_code,
+              };
             }
             return p;
           }),

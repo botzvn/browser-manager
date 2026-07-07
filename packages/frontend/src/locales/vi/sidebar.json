@@ -6,13 +6,13 @@
   "items": {
     "Profiles": "Profiles",
     "Proxy": "Proxy",
-    "Groups": "Groups",
+    "Groups": "Nhóm",
     "Application": "Ứng dụng",
     "Extensions": "Tiện ích mở rộng",
     "Synchronizer": "Đồng bộ hóa"
   },
   "stats": {
     "upgrade": "Nâng cấp",
-    "profiles": "Hồ sơ:"
+    "profiles": "Profiles:"
   }
 }

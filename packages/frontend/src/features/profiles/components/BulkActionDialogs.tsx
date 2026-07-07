@@ -1,13 +1,16 @@
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { SelectValue } from "@/components/ui/select";
+import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+
 import { useGroupStore } from "../../groups/store";
 import { useAppStore } from "../../profiles/store";
 
-export function BulkLabelDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+export function BulkLabelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [tags, setTags] = useState("");
   const { bulkUpdateProfiles, selectedProfiles } = useAppStore();
   const [isLoading, setIsLoading] = useState(false);
@@ -30,19 +33,11 @@ export function BulkLabelDialog({ open, onOpenChange }: { open: boolean, onOpenC
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Apply Labels</DialogTitle>
-          <DialogDescription>
-            Enter tags (comma separated) for {selectedProfiles.length} selected profiles.
-          </DialogDescription>
+          <DialogDescription>Enter tags (comma separated) for {selectedProfiles.length} selected profiles.</DialogDescription>
         </DialogHeader>
         <div className="py-4">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 block">
-            Labels / Tags
-          </label>
-          <Input 
-            placeholder="e.g. facebook, running, target-1" 
-            value={tags} 
-            onChange={(e) => setTags(e.target.value)} 
-          />
+          <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Labels / Tags</label>
+          <Input placeholder="e.g. facebook, running, target-1" value={tags} onChange={(e) => setTags(e.target.value)} />
         </div>
         <DialogFooter showCloseButton>
           <Button onClick={handleSubmit} disabled={isLoading || !tags.trim()}>
@@ -54,7 +49,7 @@ export function BulkLabelDialog({ open, onOpenChange }: { open: boolean, onOpenC
   );
 }
 
-export function BulkGroupDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+export function BulkGroupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [groupId, setGroupId] = useState<string>("uncategorized");
   const { groups } = useGroupStore();
   const { bulkUpdateProfiles, selectedProfiles } = useAppStore();
@@ -63,7 +58,9 @@ export function BulkGroupDialog({ open, onOpenChange }: { open: boolean, onOpenC
   const handleSubmit = async () => {
     setIsLoading(true);
     try {
-      await bulkUpdateProfiles(selectedProfiles, { group_id: groupId === "uncategorized" ? undefined : groupId });
+      await bulkUpdateProfiles(selectedProfiles, {
+        group_id: groupId === "uncategorized" ? undefined : groupId,
+      });
       onOpenChange(false);
     } catch (error) {
       console.error(error);
@@ -77,9 +74,7 @@ export function BulkGroupDialog({ open, onOpenChange }: { open: boolean, onOpenC
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Change Group</DialogTitle>
-          <DialogDescription>
-            Select a group to move {selectedProfiles.length} profiles to.
-          </DialogDescription>
+          <DialogDescription>Select a group to move {selectedProfiles.length} profiles to.</DialogDescription>
         </DialogHeader>
         <div className="py-4">
           <Select value={groupId} onValueChange={(val) => val && setGroupId(val)}>
@@ -89,7 +84,9 @@ export function BulkGroupDialog({ open, onOpenChange }: { open: boolean, onOpenC
             <SelectContent>
               <SelectItem value="uncategorized">No Group (Uncategorized)</SelectItem>
               {groups.map((g) => (
-                <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                <SelectItem key={g.id} value={g.id}>
+                  {g.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -104,7 +101,7 @@ export function BulkGroupDialog({ open, onOpenChange }: { open: boolean, onOpenC
   );
 }
 
-export function BulkModifyDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+export function BulkModifyDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [notes, setNotes] = useState("");
   const { bulkUpdateProfiles, selectedProfiles } = useAppStore();
   const [isLoading, setIsLoading] = useState(false);
@@ -128,20 +125,12 @@ export function BulkModifyDialog({ open, onOpenChange }: { open: boolean, onOpen
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Bulk Modify Profiles</DialogTitle>
-          <DialogDescription>
-            Modify common attributes for {selectedProfiles.length} selected profiles. Details to be extended later.
-          </DialogDescription>
+          <DialogDescription>Modify common attributes for {selectedProfiles.length} selected profiles. Details to be extended later.</DialogDescription>
         </DialogHeader>
-        <div className="py-4 grid gap-4">
+        <div className="grid gap-4 py-4">
           <div>
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 block">
-              Notes
-            </label>
-            <Input 
-              placeholder="Override notes for selected profiles..." 
-              value={notes} 
-              onChange={(e) => setNotes(e.target.value)} 
-            />
+            <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Notes</label>
+            <Input placeholder="Override notes for selected profiles..." value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </div>
         <DialogFooter showCloseButton>
@@ -154,7 +143,7 @@ export function BulkModifyDialog({ open, onOpenChange }: { open: boolean, onOpen
   );
 }
 
-export function BulkTransferDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+export function BulkTransferDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [email, setEmail] = useState("");
   const { selectedProfiles } = useAppStore();
   const [isLoading, setIsLoading] = useState(false);
@@ -163,7 +152,7 @@ export function BulkTransferDialog({ open, onOpenChange }: { open: boolean, onOp
     setIsLoading(true);
     // STUB: Since no actual API exists yet for transfer, just simulate success or alert
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       alert(`Transfer initiated for ${selectedProfiles.length} profiles to ${email}. Feature API is stubbed.`);
       onOpenChange(false);
     } catch (error) {
@@ -178,22 +167,14 @@ export function BulkTransferDialog({ open, onOpenChange }: { open: boolean, onOp
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Transfer Profiles</DialogTitle>
-          <DialogDescription>
-            Transfer {selectedProfiles.length} profiles to another user account. This operation cannot be undone.
-          </DialogDescription>
+          <DialogDescription>Transfer {selectedProfiles.length} profiles to another user account. This operation cannot be undone.</DialogDescription>
         </DialogHeader>
         <div className="py-4">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 block">
-            Recipient Username or Email
-          </label>
-          <Input 
-            placeholder="user@example.com" 
-            value={email} 
-            onChange={(e) => setEmail(e.target.value)} 
-          />
+          <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Recipient Username or Email</label>
+          <Input placeholder="user@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <DialogFooter showCloseButton>
-          <Button variant="outline" className="bg-primary text-white hover:bg-primary/90 hover:text-white border-0" onClick={handleSubmit} disabled={isLoading || !email.trim()}>
+          <Button variant="outline" className="bg-primary hover:bg-primary/90 border-0 text-white hover:text-white" onClick={handleSubmit} disabled={isLoading || !email.trim()}>
             {isLoading ? "Transferring..." : "Confirm Transfer"}
           </Button>
         </DialogFooter>

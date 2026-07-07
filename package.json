@@ -5,10 +5,10 @@
   "type": "module",
   "packageManager": "pnpm@10.0.0",
   "scripts": {
-    "dev:api": "BOTZVN_EDITION=core pnpm --filter @botzvn/api dev",
-    "dev:web": "BOTZVN_EDITION=core BOTZVN_RUNTIME=web pnpm --filter @botzvn/web dev",
-    "build:web": "BOTZVN_EDITION=core BOTZVN_RUNTIME=web pnpm --filter @botzvn/web build",
-    "check:api": "BOTZVN_EDITION=core pnpm --filter @botzvn/api check",
+    "dev:api": "pnpm --filter @botzvn/api dev",
+    "dev:web": "BOTZVN_RUNTIME=web pnpm --filter @botzvn/web dev",
+    "build:web": "BOTZVN_RUNTIME=web pnpm --filter @botzvn/web build",
+    "check:api": "pnpm --filter @botzvn/api check",
     "check": "pnpm check:api && pnpm build:web"
   },
   "devDependencies": {

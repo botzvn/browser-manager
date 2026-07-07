@@ -1,0 +1,322 @@
+{
+  "name": "BotZVN Browser API",
+  "version": "2.0.0",
+  "apiVersion": "v1",
+  "basePath": "/open-api/v1",
+  "docsPath": "/api/v1/docs",
+  "description": "API chính thức để tích hợp và tự động hóa BotZVN Browser. Mọi endpoint bên dưới tương đối với Base URL.",
+  "authentication": "Cung cấp External API Key qua header X-API-Key.",
+  "schemas": {
+    "Profile": {
+      "description": "Thông tin public của một browser profile.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "ID duy nhất"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Tên profile"
+        },
+        {
+          "name": "os",
+          "type": "string",
+          "required": true,
+          "description": "Hệ điều hành giả lập"
+        },
+        {
+          "name": "browser",
+          "type": "object",
+          "required": true,
+          "description": "Cấu hình browser"
+        },
+        { "name": "proxy", "type": "object", "required": true, "description": "Cấu hình proxy" },
+        {
+          "name": "platform",
+          "type": "object",
+          "required": true,
+          "description": "Cấu hình platform"
+        },
+        {
+          "name": "fingerprint",
+          "type": "object",
+          "required": true,
+          "description": "Fingerprint camelCase"
+        },
+        {
+          "name": "settings",
+          "type": "object",
+          "required": true,
+          "description": "Runtime settings"
+        },
+        {
+          "name": "metadata",
+          "type": "object",
+          "required": true,
+          "description": "Status, notes, tags và timestamps"
+        }
+      ]
+    }
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/profiles",
+      "description": "Lấy danh sách profile",
+      "queryParams": [
+        {
+          "name": "page",
+          "type": "number",
+          "required": false,
+          "description": "Trang, mặc định 1"
+        },
+        {
+          "name": "limit",
+          "type": "number",
+          "required": false,
+          "description": "Số item, mặc định 50"
+        },
+        {
+          "name": "groupId",
+          "type": "string",
+          "required": false,
+          "description": "Lọc theo group"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "description": "Lọc trạng thái"
+        },
+        {
+          "name": "search",
+          "type": "string",
+          "required": false,
+          "description": "Tìm theo tên"
+        }
+      ],
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": [
+          {
+            "id": "profile-id",
+            "name": "My Profile",
+            "browser": { "type": "chrome" },
+            "metadata": { "status": "stopped" }
+          }
+        ],
+        "pagination": {
+          "total": 1,
+          "page": 1,
+          "limit": 50
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/profiles/:id",
+      "description": "Lấy chi tiết profile",
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Profile ID"
+        }
+      ],
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": {
+          "id": "profile-id",
+          "name": "My Profile"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/profiles",
+      "description": "Tạo profile local mới",
+      "requestBody": {
+        "contentType": "application/json",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "description": "Tên profile"
+          },
+          {
+            "name": "os",
+            "type": "string",
+            "required": false,
+            "description": "windows/mac/linux"
+          },
+          { "name": "group", "type": "object", "required": false, "description": "{ id }" }
+        ],
+        "example": {
+          "name": "New Profile",
+          "os": "windows"
+        }
+      },
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": {
+          "id": "profile-id",
+          "name": "New Profile"
+        }
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/profiles/:id",
+      "description": "Xóa profile",
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Profile ID"
+        }
+      ],
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/profiles/:id/start",
+      "description": "Khởi động profile",
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Profile ID"
+        }
+      ],
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": {
+          "status": "running",
+          "profileId": "profile-id",
+          "cdpUrl": "/api/v1/profiles/profile-id/cdp"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/profiles/:id/stop",
+      "description": "Dừng profile",
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Profile ID"
+        }
+      ],
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": {
+          "status": "stopped"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/profiles/:id/status",
+      "description": "Lấy trạng thái profile",
+      "pathParams": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "Profile ID"
+        }
+      ],
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": {
+          "status": "stopped"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/profiles/create-and-start",
+      "description": "Tạo và khởi động profile",
+      "requestBody": {
+        "contentType": "application/json",
+        "fields": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "description": "Tên profile"
+          }
+        ],
+        "example": {
+          "name": "Automation Profile"
+        }
+      },
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": {
+          "profile": {
+            "id": "profile-id"
+          },
+          "runtime": {
+            "status": "running"
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/browsers/active",
+      "description": "Lấy các runtime đang hoạt động",
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/groups",
+      "description": "Lấy danh sách group",
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/proxy",
+      "description": "Lấy danh sách proxy đã được redacted password",
+      "responseType": "application/json",
+      "responseExample": {
+        "success": true,
+        "data": []
+      }
+    }
+  ],
+  "examples": {
+    "curl": "curl -X GET \"{{BASE_URL}}/profiles\" \\\n  -H \"X-API-Key: {{API_KEY}}\"",
+    "playwright": "import { request } from \"@playwright/test\";\n\nconst api = await request.newContext({\n  baseURL: \"{{BASE_URL}}\",\n  extraHTTPHeaders: { \"X-API-Key\": \"{{API_KEY}}\" },\n});\nconst profiles = await api.get(\"/profiles\");\nconsole.log(await profiles.json());",
+    "python": "import requests\n\nresponse = requests.get(\n    \"{{BASE_URL}}/profiles\",\n    headers={\"X-API-Key\": \"{{API_KEY}}\"},\n)\nprint(response.json())"
+  }
+}

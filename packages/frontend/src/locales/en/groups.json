@@ -1,5 +1,6 @@
 {
   "title": "Groups",
+  "subtitle": "Organize your browser profiles into groups",
   "create": "Create Group",
   "edit": "Edit",
   "delete": "Delete",
@@ -14,5 +15,6 @@
   "all": "All Profiles",
   "confirmDelete": "Are you sure you want to delete this group? Profiles will NOT be deleted.",
   "selectColor": "Select color",
-  "noGroups": "No groups found. Create one to organize your profiles."
+  "noGroups": "No groups found. Create one to organize your profiles.",
+  "noGroupsHint": "Create a group to organize your browser profiles and manage them together."
 }

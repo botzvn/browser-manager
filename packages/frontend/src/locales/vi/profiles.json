@@ -13,6 +13,7 @@
     "noProfiles": "Không tìm thấy profile nào.",
     "entriesInAll": "profiles",
     "delete": "Xóa",
+    "cancel": "Hủy",
     "page": "/ trang",
     "searchPlaceholder": "Tìm kiếm profile...",
     "bulkImport": "Nhập hàng loạt",
@@ -24,13 +25,27 @@
     "export": "Xuất",
     "modify": "Chỉnh sửa",
     "confirmDeleteSelected": "Bạn có chắc chắn muốn xóa các profile đã chọn không?",
+    "confirmDeleteTitle": "Chuyển vào thùng rác",
+    "confirmDeleteDesc": "Bạn có chắc chắn muốn chuyển các profile đã chọn vào thùng rác không?",
     "jsonArrayError": "Dữ liệu JSON phải là một mảng",
     "edit": "Chỉnh sửa",
     "duplicate": "Nhân bản",
     "confirmMoveToTrash": "Chuyển profile \"{{name}}\" vào thùng rác?",
-    "copyCdp": "Sao chép CDP",
+    "copyCdp": "Sao chép CDP URL",
+    "cdpCopied": "Đã sao chép!",
     "openNovnc": "Mở xem noVNC",
-    "notConfigured": "Chưa cấu hình"
+    "notConfigured": "Chưa cấu hình",
+    "bulkStartFailed": "Lỗi khi khởi động các profile: "
+  },
+  "filter": {
+    "label": "Bộ lọc",
+    "reset": "Đặt lại",
+    "status": "Trạng thái",
+    "running": "Đang chạy",
+    "stopped": "Đã dừng",
+    "os": "Hệ điều hành",
+    "proxy": "Loại Proxy",
+    "noProxy": "Không có Proxy"
   },
   "editor": {
     "tabs": {
@@ -38,7 +53,7 @@
       "proxy": "Proxy",
       "fingerprint": "Dấu vân tay",
       "advanced": "Nâng cao",
-      "extensions": "Tiện ích (Extensions)",
+      "extensions": "Tiện ích",
       "cookie": "Cookie"
     },
     "breadcrumbs": {
@@ -49,7 +64,7 @@
     "general": {
       "proOsPrefix": "chỉ khả dụng khi dùng",
       "proOsOr": "hoặc",
-      "newProfile": "Hồ sơ mới",
+      "newProfile": "Profile mới",
       "name": "Tên",
       "namePlaceholder": "Nhập tên profile",
       "selectGroup": "Chọn Nhóm",
@@ -116,17 +131,65 @@
       "resolutionPlaceholder": "Ví dụ: 1920x1080",
       "resolutionDefaultDesc": "Cửa sổ sẽ lấy kích thước gốc của trình duyệt mà không giả mạo độ phân giải.",
       "resolutionAutoDesc": "Kích thước cửa sổ sẽ được tự động thiết lập vừa khít với màn hình hiện tại của bạn dựa trên hệ điều hành.",
-      "fontsPlaceholder": "Ví dụ: Arial, Helvetica, Verdana, Georgia, Times New Roman"
+      "fontsPlaceholder": "Ví dụ: Arial, Helvetica, Verdana, Georgia, Times New Roman",
+      "loadingGpu": "Đang tải GPU...",
+      "selectGpu": "Chọn GPU...",
+      "loading": "Đang tải...",
+      "upgradeForMoreGpus": "Nâng cấp lên bản PRO để mở khóa thêm tùy chọn",
+      "webglStatusLoading": "Đang tải thêm GPU trực tuyến...",
+      "webglStatusGuestTitle": "Chế độ Dùng thử",
+      "loginForMoreGpus": "Vui lòng đăng nhập để sử dụng tính năng",
+      "webglStatusErrorTitle": "Lỗi dịch vụ WebGL",
+      "webglStatusError": "Không thể tải thêm cấu hình GPU, vui lòng kiểm tra lại kết nối đến máy chủ.",
+      "webglStatusFreeTitle": "Phiên bản Standard",
+      "webglStatusFree": "Nâng cấp lên bản PRO để mở khóa {{lockedCount}} GPU khác.",
+      "webglStatusPro": "Đã tải thành công toàn bộ GPU (PRO).",
+      "webglStatusExhausted": "Đã tải toàn bộ {{totalCount}} GPU."
     },
     "advanced": {
       "title": "Nâng cao",
+      "resourceSavingMode": "Chế độ tiết kiệm tài nguyên",
+      "resourceSavingModeDescription": "Giảm tần số render và tác vụ nền của Chromium để tiết kiệm CPU. Chế độ được áp dụng ở lần khởi động profile tiếp theo.",
+      "resourceSavingModes": {
+        "off": "Off — Không giới hạn",
+        "light": "Light — Tiết kiệm nhẹ (~8 FPS)",
+        "balanced": "Balanced — Cân bằng (~4 FPS)",
+        "maximum": "Maximum — Tiết kiệm tối đa (~2 FPS)"
+      },
+      "renderingMode": "Chế độ dựng hình (Rendering)",
+      "renderingModes": {
+        "inherit": "Kế thừa từ Chế độ tiết kiệm tài nguyên",
+        "off": "Off — Mượt mà native (60+ FPS)",
+        "light": "Light — Tiết kiệm nhẹ",
+        "balanced": "Balanced — Cân bằng",
+        "maximum": "Maximum — Tiết kiệm tối đa"
+      },
+      "renderingStrategy": "Chiến lược dựng hình",
+      "renderingStrategies": {
+        "adaptive": "Tự động điều chỉnh (Mượt mà khi tương tác)",
+        "fixedFrameRate": "Giới hạn khung hình (Cũ / Cố định FPS)"
+      },
+      "memoryMode": "Chế độ bộ nhớ (RAM)",
+      "memoryModes": {
+        "inherit": "Kế thừa từ Chế độ tiết kiệm tài nguyên",
+        "off": "Off — Mặc định",
+        "light": "Light — Tiết kiệm nhẹ",
+        "balanced": "Balanced — Cân bằng",
+        "maximum": "Maximum — Tiết kiệm tối đa"
+      },
+      "effectiveConfig": "Cấu hình thực tế áp dụng",
+      "effectiveRendering": "Dựng hình:",
+      "effectiveMemory": "Bộ nhớ / RAM:",
+      "restartNotice": "Thay đổi có hiệu lực sau khi Stop và Start lại profile.",
       "startupParameters": "Tham số khởi động",
       "startupArgsPlaceholder": "--flag-name hoặc --key=value (Enter để thêm)",
       "chromiumFlags": "Cờ Chromium (Chromium Flags):",
       "chromiumFlagsDesc1": "Thêm các cờ khởi động tùy chỉnh cho trình duyệt. Ví dụ:",
       "chromiumFlagsDesc2": "Mỗi cờ trên một dòng hoặc nhấn",
       "chromiumFlagsDesc3": "để thêm.",
-      "securityWarning": "Một số cờ đang dùng có thể làm giảm bảo mật hoặc bị website phát hiện. Vui lòng kiểm tra lại trước khi sử dụng."
+      "securityWarning": "Một số cờ đang dùng có thể làm giảm bảo mật hoặc bị website phát hiện. Vui lòng kiểm tra lại trước khi sử dụng.",
+      "proFeatureTitle": "Tính năng Nâng cao (PRO)",
+      "proFeatureLoginRequired": "Vui lòng đăng nhập để sử dụng các cấu hình nâng cao này."
     },
     "overview": {
       "title": "Tổng quan",
@@ -152,6 +215,48 @@
       "noExtensions": "Không có tiện ích nào khả dụng. Hãy tải lên từ trang Tiện ích.",
       "title": "Chrome Extensions",
       "selected": "đã chọn {{count}}"
+    }
+  },
+  "trash": {
+    "title": "Thùng rác",
+    "description": "Các profile đã xoá nằm ở đây. Bạn có thể khôi phục hoặc xoá vĩnh viễn chúng.",
+    "selected": "đã chọn",
+    "restore": "Khôi phục",
+    "forceDelete": "Xoá vĩnh viễn",
+    "loading": "Đang tải...",
+    "empty": "Thùng rác trống",
+    "profileName": "Tên Profile",
+    "os": "Hệ Điều Hành",
+    "actions": "Hành Động",
+    "confirmForceDelete": "Bạn có chắc chắn muốn xoá vĩnh viễn? Hành động này KHÔNG THỂ khôi phục!",
+    "restoreFailed": "Lỗi khôi phục: ",
+    "deleteFailed": "Lỗi xoá: "
+  },
+  "limit": {
+    "login": {
+      "title": "Yêu cầu đăng nhập",
+      "descCreate": "Đăng nhập để mở khóa thêm nhiều profile ngay hôm nay.",
+      "descRun": "Đăng nhập để chạy nhiều profile đồng thời ngay hôm nay."
+    },
+    "upgrade": {
+      "titleCreate": "Nâng cấp để tạo thêm profile",
+      "titleRun": "Nâng cấp để chạy thêm profile",
+      "descCreate": "Gói hiện tại đã đạt giới hạn. Nâng cấp lên Pro để tạo profile không giới hạn và mở khóa toàn bộ tính năng.",
+      "descRun": "Gói hiện tại đã đạt giới hạn số lượng profile chạy đồng thời. Nâng cấp lên Pro để chạy thêm profile hoặc tắt bớt profile đang chạy."
+    },
+    "features": {
+      "unlimitedProfiles": "Profile không giới hạn",
+      "highPerformance": "Hiệu suất cao hơn",
+      "exclusivePro": "Tính năng độc quyền Pro",
+      "unlimitedConcurrent": "Chạy đồng thời không giới hạn",
+      "hardwareOptimization": "Tối ưu hóa tài nguyên phần cứng",
+      "fullPro": "Toàn bộ tính năng Pro độc quyền"
+    },
+    "actions": {
+      "google": "Tiếp tục với Google",
+      "processing": "Đang xử lý...",
+      "later": "Để sau",
+      "upgradeNow": "Nâng cấp gói Pro ngay"
     }
   }
 }

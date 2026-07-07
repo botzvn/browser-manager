@@ -1,91 +1,111 @@
 /**
- * Core schema: tables shared between Core and Pro editions.
- * Uses IF NOT EXISTS for safe re-run on existing databases.
+ * Core schema: single source of truth for shared tables.
+ * Extended editions or plugins may add their own tables on top.
  *
- * NOTE: better-sqlite3 (used in Core) does NOT allow multiple statements
- * in a single db.raw() call. Each statement must be called separately.
+ * Includes all common columns (e.g., team_id, cloud_synced, is_deleted)
+ * to ensure database compatibility across different deployments.
+ *
+ * @param { import("knex").Knex } knex
  */
-export async function up(db) {
-  await db.raw(`
-    CREATE TABLE IF NOT EXISTS profiles (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      os TEXT NOT NULL DEFAULT 'linux',
-      browser_type TEXT NOT NULL DEFAULT 'botzvn',
-      proxy_type TEXT,
-      proxy_host TEXT,
-      proxy_port INTEGER,
-      proxy_username TEXT,
-      proxy_password TEXT,
-      proxy_reset_url TEXT,
-      platform_url TEXT,
-      platform_tabs TEXT,
-      platform_username TEXT,
-      platform_password TEXT,
-      platform_2fa TEXT,
-      fingerprint TEXT NOT NULL DEFAULT '{}',
-      cookies TEXT NOT NULL DEFAULT '[]',
-      startup_args TEXT NOT NULL DEFAULT '[]',
-      notes TEXT DEFAULT '',
-      tags TEXT DEFAULT '',
-      status TEXT NOT NULL DEFAULT 'stopped',
-      user_agent TEXT,
-      is_deleted INTEGER DEFAULT 0,
-      group_id TEXT,
-      user_data_dir TEXT,
-      botzvn_config_path TEXT,
-      botzvn_token TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )
-  `);
-  await db.raw(`CREATE INDEX IF NOT EXISTS idx_profiles_name ON profiles(name)`);
-  await db.raw(`CREATE INDEX IF NOT EXISTS idx_profiles_status ON profiles(status)`);
-  await db.raw(`CREATE INDEX IF NOT EXISTS idx_profiles_deleted ON profiles(is_deleted)`);
-  await db.raw(`CREATE INDEX IF NOT EXISTS idx_profiles_group ON profiles(group_id)`);
+export async function up(knex) {
+  /* Use Postgres CURRENT_TIMESTAMP or SQLite strftime */
+  const isPostgres = knex.client.config.client === "pg" || knex.client.config.client === "postgresql";
+  const defaultNow = isPostgres ? knex.fn.now() : knex.raw("(strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))");
 
-  await db.raw(`
-    CREATE TABLE IF NOT EXISTS groups (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      description TEXT,
-      color TEXT DEFAULT '#64748b',
-      is_deleted INTEGER DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )
-  `);
+  await knex.schema
+    .createTableIfNotExists("profiles", (t) => {
+      t.uuid("id").primary();
+      t.text("name").notNullable();
+      t.text("os").notNullable().defaultTo("linux");
+      t.text("browser_type").notNullable().defaultTo("botzvn");
+      t.text("proxy_type");
+      t.text("proxy_host");
+      t.integer("proxy_port");
+      t.text("proxy_username");
+      t.text("proxy_password");
+      t.text("proxy_reset_url");
+      t.text("platform_url");
+      t.text("platform_tabs");
+      t.text("platform_username");
+      t.text("platform_password");
+      t.text("platform_2fa");
+      t.text("fingerprint").notNullable().defaultTo("{}");
+      t.text("cookies").notNullable().defaultTo("[]");
+      t.text("startup_args").notNullable().defaultTo("[]");
+      t.text("notes").defaultTo("");
+      t.text("tags").defaultTo("");
+      t.text("status").notNullable().defaultTo("stopped");
+      t.text("user_agent");
+      t.integer("is_deleted").defaultTo(0);
+      t.text("group_id");
+      t.text("user_data_dir");
+      t.text("botzvn_config_path");
+      t.text("botzvn_token");
+      t.text("resource_saving_mode").notNullable().defaultTo("off");
+      t.text("rendering_mode").notNullable().defaultTo("inherit");
+      t.text("rendering_strategy").notNullable().defaultTo("adaptive");
+      t.text("memory_mode").notNullable().defaultTo("inherit");
+      t.text("profile_scope").notNullable().defaultTo("guest");
+      t.text("owner_user_id").nullable().defaultTo(null);
+      t.integer("cloud_synced").defaultTo(0);
+      t.text("created_at").notNullable().defaultTo(defaultNow);
+      t.text("updated_at").notNullable().defaultTo(defaultNow);
 
-  await db.raw(`
-    CREATE TABLE IF NOT EXISTS profile_extensions (
-      profile_id TEXT NOT NULL,
-      extension_id TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      PRIMARY KEY (profile_id, extension_id)
-    )
-  `);
-
-  await db.raw(`
-    CREATE TABLE IF NOT EXISTS proxies (
-      id TEXT PRIMARY KEY,
-      name TEXT,
-      type TEXT NOT NULL DEFAULT 'http',
-      host TEXT NOT NULL,
-      port INTEGER NOT NULL,
-      username TEXT,
-      password TEXT,
-      status TEXT NOT NULL DEFAULT 'ACTIVE',
-      country_code TEXT,
-      latency INTEGER,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )
-  `);
+      t.index("name", "idx_profiles_name");
+      t.index("status", "idx_profiles_status");
+      t.index("is_deleted", "idx_profiles_deleted");
+      t.index("group_id", "idx_profiles_group");
+      t.index(["profile_scope", "owner_user_id", "is_deleted"], "idx_profiles_scope_owner");
+      t.check("(profile_scope = 'guest' AND owner_user_id IS NULL) OR (profile_scope = 'workspace' AND owner_user_id IS NOT NULL)");
+    })
+    .createTableIfNotExists("groups", (t) => {
+      t.uuid("id").primary();
+      t.text("name").notNullable();
+      t.text("description");
+      t.text("color").defaultTo("#64748b");
+      t.integer("is_deleted").defaultTo(0);
+      t.integer("cloud_synced").defaultTo(0);
+      t.text("created_at").notNullable().defaultTo(defaultNow);
+      t.text("updated_at").notNullable().defaultTo(defaultNow);
+    })
+    .createTableIfNotExists("profile_extensions", (t) => {
+      t.text("profile_id").notNullable();
+      t.text("extension_id").notNullable();
+      t.text("created_at").notNullable().defaultTo(defaultNow);
+      t.primary(["profile_id", "extension_id"]);
+    })
+    .createTableIfNotExists("proxies", (t) => {
+      t.uuid("id").primary();
+      t.text("name");
+      t.text("type").notNullable().defaultTo("http");
+      t.text("host").notNullable();
+      t.integer("port").notNullable();
+      t.text("username");
+      t.text("password");
+      t.text("status").notNullable().defaultTo("ACTIVE");
+      t.text("country_code");
+      t.integer("latency");
+      t.integer("is_deleted").defaultTo(0);
+      t.integer("cloud_synced").defaultTo(0);
+      t.text("created_at").notNullable().defaultTo(defaultNow);
+      t.text("updated_at").notNullable().defaultTo(defaultNow);
+    })
+    .createTableIfNotExists("settings", (t) => {
+      t.text("key").primary();
+      t.text("value").notNullable();
+      t.text("created_at").notNullable().defaultTo(defaultNow);
+      t.text("updated_at").notNullable().defaultTo(defaultNow);
+    });
 }
 
-export async function down(db) {
-  await db.raw(`DROP TABLE IF EXISTS proxies`);
-  await db.raw(`DROP TABLE IF EXISTS profile_extensions`);
-  await db.raw(`DROP TABLE IF EXISTS groups`);
-  await db.raw(`DROP TABLE IF EXISTS profiles`);
+/**
+ * @param { import("knex").Knex } knex
+ * @returns { Promise<void> }
+ */
+export async function down(knex) {
+  await knex.schema.dropTableIfExists("settings");
+  await knex.schema.dropTableIfExists("proxies");
+  await knex.schema.dropTableIfExists("profile_extensions");
+  await knex.schema.dropTableIfExists("groups");
+  await knex.schema.dropTableIfExists("profiles");
 }

@@ -1,38 +1,55 @@
+import fs from "node:fs";
 import path from "node:path";
+import dotenv from "dotenv";
 
-const dataDir =
-  process.env.MANAGER_DATA_DIR ||
-  path.resolve(process.cwd(), ".botzvn-manager");
-const runtimeDir =
-  process.env.RUNTIME_DIR ||
-  path.join(dataDir, "runtime");
-const botzvnPath =
-  process.env.BROWSER_PATH ||
-  path.join(process.cwd(), "bin", "botzvn");
+let envPath = path.resolve(process.cwd(), ".env");
+if (!fs.existsSync(envPath)) {
+  envPath = path.resolve(process.cwd(), "apps/api/.env");
+}
+dotenv.config({ path: envPath });
+
+const dataDir = path.resolve(process.cwd(), process.env.MANAGER_DATA_DIR);
+const runtimeDir = path.join(dataDir, "runtime");
+const botzvnPath = path.resolve(process.cwd(), process.env.BROWSER_PATH);
 
 export const config = {
-  port: Number(process.env.PORT || process.env.MANAGER_PORT || 8080),
+  // App & Environment
+  isDev: process.env.NODE_ENV !== "production",
+  logLevel: process.env.LOG_LEVEL,
+  port: Number(process.env.PORT),
+  apiKey: process.env.DEFAULT_BOTZVN_TOKEN,
+  externalApiKey: process.env.EXTERNAL_API_KEY,
+  tz: process.env.TZ,
+
+  // Database configurations
+  databaseClient: process.env.DATABASE_CLIENT,
+  databaseUrl: process.env.DATABASE_URL,
+  databaseSetupFile: path.join(dataDir, "database-setup.json"),
+  sqliteFile: path.join(dataDir, "botzvn-manager.db"),
+
+  // Directory & Binary Paths
   dataDir,
-  databaseSetupFile:
-    process.env.DATABASE_SETUP_FILE || path.join(dataDir, "database-setup.json"),
-  databaseUrl: process.env.DATABASE_URL || "",
-  databaseClient: process.env.DATABASE_CLIENT || "",
-  sqliteFile: process.env.SQLITE_FILE || path.join(dataDir, "botzvn-manager.db"),
-  profilesDir: process.env.PROFILES_DIR || path.join(dataDir, "profiles"),
-  logsDir: process.env.LOGS_DIR || path.join(dataDir, "logs"),
+  profilesDir: path.join(dataDir, "profiles"),
+  logsDir: path.join(dataDir, "logs"),
   runtimeDir,
   botzvnPath,
-  defaultConfigFile: process.env.CONFIG_FILE || "",
+  defaultConfigFile: process.env.CONFIG_FILE,
 
-  defaultWidth: Number(process.env.SCREEN_WIDTH || 1365),
-  defaultHeight: Number(process.env.SCREEN_HEIGHT || 768),
-  displayBase: Number(process.env.DISPLAY_BASE || 100),
-  displayMax: Number(process.env.DISPLAY_MAX || 299),
-  cdpPortBase: Number(process.env.CDP_PORT_BASE || 9300),
-  cdpPortMax: Number(process.env.CDP_PORT_MAX || 9499),
-  vncPortBase: Number(process.env.VNC_PORT_BASE || 5900),
-  vncPortMax: Number(process.env.VNC_PORT_MAX || 6099),
-  viewIdleMs: Number(process.env.VIEW_IDLE_MS || 30000),
-  browserCdpTimeoutMs: Number(process.env.BROWSER_CDP_TIMEOUT_MS || 45000),
-  browserToken: process.env.BOTZVN_TOKEN || "w930Xitejc69TM4hEPOa2V0j9U5/prZ30s5NWnf-5VJm8PjoYo/ehusKvSHRc9ol3zJfLVBVpP3OIjOCwrza",
+  // Virtual Display & Screen sizes
+  defaultWidth: Number(process.env.SCREEN_WIDTH),
+  defaultHeight: Number(process.env.SCREEN_HEIGHT),
+  displayBase: Number(process.env.DISPLAY_BASE),
+  displayMax: Number(process.env.DISPLAY_MAX),
+
+  // Network Ports configuration
+  syncPort: Number(process.env.BOTZVN_SYNC_PORT),
+  cdpPortBase: Number(process.env.CDP_PORT_BASE),
+  cdpPortMax: Number(process.env.CDP_PORT_MAX),
+  vncPortBase: Number(process.env.VNC_PORT_BASE),
+  vncPortMax: Number(process.env.VNC_PORT_MAX),
+
+  // Timeouts & WebGL APIs
+  viewIdleMs: Number(process.env.VIEW_IDLE_MS),
+  browserCdpTimeoutMs: Number(process.env.BROWSER_CDP_TIMEOUT_MS),
+  webglApiUrl: process.env.WEBGL_API_URL,
 };

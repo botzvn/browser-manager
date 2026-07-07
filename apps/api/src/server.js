@@ -1,1 +1,2 @@
-await import("@botzvn/backend/server");
+const { startServer } = await import("@botzvn/backend/server");
+await startServer();

@@ -1,1 +1,44 @@
-{}
+{
+  "title": "Extensions",
+  "installedCount_zero": "No extensions installed",
+  "installedCount_one": "1 extension installed",
+  "installedCount_other": "{{count}} extensions installed",
+  "searchPlaceholder": "Search extensions...",
+  "btnInstall": "Install Extension",
+  "loading": "Loading extensions...",
+  "noExtensionsTitle": "No extensions found",
+  "noExtensionsDesc": "Upload a .zip file or install from Chrome Web Store",
+  "table": {
+    "name": "Name",
+    "version": "Version",
+    "type": "Type",
+    "source": "Source",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "typeLabels": {
+    "ALL": "All",
+    "PERSONAL": "Personal",
+    "SYSTEM": "System",
+    "TEAM": "Team"
+  },
+  "deleteConfirm": "Are you sure you want to delete extension \"{{name}}\"? This action cannot be undone.",
+  "status": {
+    "active": "Active",
+    "disabled": "Disabled"
+  },
+  "sourceLocal": "Local",
+  "deleteFailed": "Delete failed: ",
+  "toggleFailed": "Toggle failed: ",
+  "profileEditor": {
+    "extensions": {
+      "loading": "Loading extensions...",
+      "loadError": "Could not load extensions.",
+      "noExtensions": "No extensions available. Upload one from the Extensions page.",
+      "title": "Chrome Extensions",
+      "selected_zero": "0 selected",
+      "selected_one": "1 selected",
+      "selected_other": "{{count}} selected"
+    }
+  }
+}

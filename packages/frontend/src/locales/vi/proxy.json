@@ -16,5 +16,7 @@
   "checking": "Đang kiểm tra...",
   "dead": "CHẾT",
   "live": "SỐNG",
-  "delete": "Xóa Proxy"
+  "delete": "Xóa Proxy",
+  "editTitle": "Chỉnh sửa Proxy",
+  "edit": "Sửa"
 }

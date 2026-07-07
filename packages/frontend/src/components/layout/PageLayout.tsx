@@ -1,22 +1,22 @@
-import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 export function PageLayout({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('h-full flex flex-col w-full overflow-hidden bg-slate-50/50 dark:bg-slate-900/30', className)}>
-      <div className="flex-1 overflow-hidden px-6 py-4 flex flex-col space-y-4 max-w-full mt-2">{children}</div>
+    <div className={cn("flex h-full w-full flex-col overflow-hidden bg-slate-50/50 dark:bg-slate-900/30", className)}>
+      <div className="mt-2 flex max-w-full flex-1 flex-col space-y-4 overflow-hidden px-2 py-4 sm:px-4 md:px-6">{children}</div>
     </div>
   );
 }
 
 export function PageToolbar({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('w-full shrink-0 flex flex-col sm:flex-row flex-wrap sm:items-center justify-between gap-4 px-2 pb-2', className)}>{children}</div>;
+  return <div className={cn("flex w-full shrink-0 flex-col flex-wrap justify-between gap-4 px-2 pb-2 sm:flex-row sm:items-center", className)}>{children}</div>;
 }
 
 export function PageContent({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('flex-1 overflow-y-auto custom-scrollbar pt-2 px-1 pb-6', className)}>{children}</div>;
+  return <div className={cn("custom-scrollbar flex-1 overflow-y-auto px-1 pt-2", className)}>{children}</div>;
 }
 
 export function PageCard({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('w-full bg-white/90 dark:bg-slate-800/90 rounded-xl  transition-shadow border-0 overflow-hidden flex flex-col', className)}>{children}</div>;
+  return <div className={cn("flex w-full flex-col overflow-hidden rounded-xl border-0 bg-white/90 transition-shadow dark:bg-slate-800/90", className)}>{children}</div>;
 }

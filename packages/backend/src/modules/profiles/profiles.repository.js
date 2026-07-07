@@ -1,8 +1,29 @@
 import path from "node:path";
-import { nanoid } from "nanoid";
+import crypto from "node:crypto";
+
 import { config } from "../../config.js";
-import { computeCreateFingerprint, computeUpdateFingerprint, stripChromiumManagedFingerprintFields } from "./profiles.service.js";
 import { safeJson, setIfPresent } from "../../utils/common.js";
+import {
+  computeCreateFingerprint,
+  computeUpdateFingerprint,
+  mapOldPerformanceMode,
+  normalizeMemoryMode,
+  normalizeRenderingMode,
+  normalizeRenderingStrategy,
+  normalizeResourceSavingMode,
+  stripChromiumManagedFingerprintFields,
+} from "./profiles.service.js";
+
+function hasPermission(permissionsSet, required) {
+  if (!permissionsSet) return false;
+  if (permissionsSet.has("*") || permissionsSet.has(required)) return true;
+  const parts = required.split(":");
+  for (let i = 1; i < parts.length; i++) {
+    const wildcard = parts.slice(0, i).join(":") + ":*";
+    if (permissionsSet.has(wildcard)) return true;
+  }
+  return false;
+}
 
 export class ProfilesRepository {
   constructor(databaseManager) {
@@ -17,9 +38,28 @@ export class ProfilesRepository {
     return this;
   }
 
-  // -------------------------------------------------------------------------
-  // Query helpers
-  // -------------------------------------------------------------------------
+  #applyAccessFilter(query, accessContext) {
+    if (accessContext.mode === "guest") {
+      query.andWhere({ profile_scope: "guest" });
+    } else {
+      query.andWhere((b) => {
+        const applyWorkspaceFilter = (workspaceQuery) => {
+          workspaceQuery.where({ profile_scope: "workspace" });
+          const hasAccessAll = hasPermission(accessContext.permissions, "profiles:access_all");
+          if (!hasAccessAll && accessContext.userId) {
+            workspaceQuery.andWhere({ owner_user_id: accessContext.userId });
+          }
+        };
+
+        if (accessContext.includeGuestProfiles === true) {
+          b.where({ profile_scope: "guest" }).orWhere(applyWorkspaceFilter);
+        } else {
+          applyWorkspaceFilter(b);
+        }
+      });
+    }
+    return query;
+  }
 
   #applyFilters(query, options) {
     if (options.search) {
@@ -37,33 +77,36 @@ export class ProfilesRepository {
     return query;
   }
 
-  // -------------------------------------------------------------------------
-  // Read operations
-  // -------------------------------------------------------------------------
-
-  async list(options = {}) {
-    const query = this.#applyFilters(this.db("profiles").where({ is_deleted: 0 }), options);
+  async list(accessContext, options = {}) {
+    let query = this.db("profiles").where({ is_deleted: 0 });
+    query = this.#applyAccessFilter(query, accessContext);
+    query = this.#applyFilters(query, options);
     if (Number.isFinite(Number(options.limit))) query.limit(Number(options.limit));
     if (Number.isFinite(Number(options.offset))) query.offset(Number(options.offset));
     const rows = await query.orderBy("created_at", "desc");
     return rows.map((row) => this.mapRow(row));
   }
 
-  async count(options = {}) {
-    const query = this.#applyFilters(this.db("profiles").where({ is_deleted: 0 }), options);
+  async count(accessContext, options = {}) {
+    let query = this.db("profiles").where({ is_deleted: 0 });
+    query = this.#applyAccessFilter(query, accessContext);
+    query = this.#applyFilters(query, options);
     const row = await query.count({ total: "*" }).first();
     return Number(row?.total || 0);
   }
 
-  async get(id, { includeDeleted = false } = {}) {
-    const query = this.db("profiles").where({ id });
+  async get(accessContext, id, { includeDeleted = false } = {}) {
+    if (!id) return null;
+    let query = this.db("profiles").where({ id });
+    query = this.#applyAccessFilter(query, accessContext);
     if (!includeDeleted) query.andWhere({ is_deleted: 0 });
     const row = await query.first();
     return row ? this.mapRow(row) : null;
   }
 
-  async listTrash(options = {}) {
-    const query = this.db("profiles").where({ is_deleted: 1 });
+  async listTrash(accessContext, options = {}) {
+    let query = this.db("profiles").where({ is_deleted: 1 });
+    query = this.#applyAccessFilter(query, accessContext);
     if (options.search) {
       const s = `%${String(options.search).toLowerCase()}%`;
       query.andWhere((b) => b.whereRaw("lower(name) like ?", [s]).orWhereRaw("lower(notes) like ?", [s]).orWhereRaw("lower(tags) like ?", [s]));
@@ -72,8 +115,10 @@ export class ProfilesRepository {
     return rows.map((row) => this.mapRow(row));
   }
 
-  async tags() {
-    const rows = await this.db("profiles").select("tags").where({ is_deleted: 0 }).whereNotNull("tags");
+  async tags(accessContext) {
+    let query = this.db("profiles").select("tags").where({ is_deleted: 0 }).whereNotNull("tags");
+    query = this.#applyAccessFilter(query, accessContext);
+    const rows = await query;
     const tags = new Set();
     for (const row of rows) {
       String(row.tags || "")
@@ -85,126 +130,180 @@ export class ProfilesRepository {
     return [...tags].sort();
   }
 
-  // -------------------------------------------------------------------------
-  // Write operations
-  // -------------------------------------------------------------------------
+  async create(accessContext, input = {}) {
+    const id = input.id || crypto.randomUUID();
 
-  async create(input = {}) {
-    const id = input.id || `profile_${nanoid(10)}`;
-    if (await this.get(id, { includeDeleted: true })) throw new Error(`Profile already exists: ${id}`);
+    await this.db.transaction(async (trx) => {
+      let existQuery = trx("profiles").where({ id });
+      if (accessContext.mode === "guest") {
+        existQuery.andWhere({ profile_scope: "guest" });
+      } else {
+        existQuery.andWhere({ profile_scope: "workspace" });
+        const hasAccessAll = hasPermission(accessContext.permissions, "profiles:access_all");
+        if (!hasAccessAll && accessContext.userId) {
+          existQuery.andWhere({ owner_user_id: accessContext.userId });
+        }
+      }
+      const existing = await existQuery.first();
+      if (existing) {
+        throw new Error(`Profile already exists: ${id}`);
+      }
 
-    const now = new Date().toISOString();
-    const os = input.os || "linux";
-    
-    // Call out to service layer for business logic.
-    const fingerprint = computeCreateFingerprint({ ...input, os }, config.defaultWidth, config.defaultHeight);
-    const botzvnConfigPath = input.botzvnConfigPath || null;
+      const now = new Date().toISOString();
+      const os = input.os || "linux";
 
-    const row = {
-      id,
-      name: input.name || id,
-      os,
-      browser_type: input.browser_type || input.browserType || "botzvn",
-      proxy_type: input.proxy_type || input.proxy?.type || null,
-      proxy_host: input.proxy_host || input.proxy?.host || null,
-      proxy_port: input.proxy_port || input.proxy?.port || null,
-      proxy_username: input.proxy_username || input.proxy?.username || null,
-      proxy_password: input.proxy_password || input.proxy?.password || null,
-      proxy_reset_url: input.proxy_reset_url || null,
-      platform_url: input.platform_url || input.url || "",
-      platform_tabs: input.platform_tabs || null,
-      platform_username: input.platform_username || null,
-      platform_password: input.platform_password || null,
-      platform_2fa: input.platform_2fa || null,
-      fingerprint: JSON.stringify(fingerprint),
-      cookies: JSON.stringify(Array.isArray(input.cookies) ? input.cookies : []),
-      startup_args: JSON.stringify(input.startup_args || input.launchArgs || []),
-      notes: input.notes || "",
-      tags: input.tags || "",
-      status: "stopped",
-      user_agent: input.user_agent || fingerprint.navigator?.userAgent || null,
-      is_deleted: 0,
-      group_id: input.group_id || null,
-      user_data_dir: input.userDataDir || path.join(config.profilesDir, id),
-      botzvn_config_path: botzvnConfigPath,
-      botzvn_token: input.botzvnToken || null,
-      created_at: now,
-      updated_at: now,
-    };
+      const fingerprint = computeCreateFingerprint({ ...input, os }, config.defaultWidth, config.defaultHeight);
+      const botzvnConfigPath = input.botzvnConfigPath || null;
 
-    await this.db("profiles").insert(row);
-    return await this.get(id);
+      const profileScope = accessContext.mode === "authenticated" ? "workspace" : "guest";
+      const ownerUserId = accessContext.mode === "authenticated" ? accessContext.userId : null;
+
+      let defaultResourceSavingMode = "light";
+      let defaultRenderingStrategy = "adaptive";
+      try {
+        const rsModeSetting = await trx("settings").where({ key: "default_resource_saving_mode" }).first();
+        if (rsModeSetting) defaultResourceSavingMode = rsModeSetting.value;
+        const rsStratSetting = await trx("settings").where({ key: "default_rendering_strategy" }).first();
+        if (rsStratSetting) defaultRenderingStrategy = rsStratSetting.value;
+      } catch (err) {
+        /* Ignore settings query error (e.g. table doesn't exist yet before migration) */
+      }
+
+      const row = {
+        id,
+        name: input.name || id,
+        os,
+        browser_type: input.browserType || "botzvn",
+        proxy_type: input.proxy?.type || null,
+        proxy_host: input.proxy?.host || null,
+        proxy_port: input.proxy?.port || null,
+        proxy_username: input.proxy?.username || null,
+        proxy_password: input.proxy?.password || null,
+        proxy_reset_url: input.proxyResetUrl || null,
+        platform_url: input.platformUrl || "",
+        platform_tabs: input.platformTabs || null,
+        platform_username: input.platformUsername || null,
+        platform_password: input.platformPassword || null,
+        platform_2fa: input.platform2fa || null,
+        fingerprint: JSON.stringify(fingerprint),
+        cookies: JSON.stringify(Array.isArray(input.cookies) ? input.cookies : []),
+        startup_args: JSON.stringify(input.startupArgs || []),
+        resource_saving_mode: input.resourceSavingMode !== undefined && input.resourceSavingMode !== null ? normalizeResourceSavingMode(input.resourceSavingMode) : defaultResourceSavingMode,
+        rendering_mode: normalizeRenderingMode(input.renderingMode),
+        rendering_strategy: normalizeRenderingStrategy(input.renderingStrategy || defaultRenderingStrategy),
+        memory_mode: normalizeMemoryMode(input.memoryMode),
+        notes: input.notes || "",
+        tags: input.tags || "",
+        status: "stopped",
+        user_agent: input.userAgent || fingerprint.navigator?.userAgent || null,
+        is_deleted: 0,
+        group_id: input.groupId || null,
+        user_data_dir: input.userDataDir || path.join(config.profilesDir, id),
+        botzvn_config_path: botzvnConfigPath,
+        botzvn_token: input.botzvnToken || null,
+        profile_scope: profileScope,
+        owner_user_id: ownerUserId,
+        cloud_synced: 0,
+        created_at: now,
+        updated_at: now,
+      };
+
+      await trx("profiles").insert(row);
+    });
+
+    return await this.get(accessContext, id);
   }
 
-  async update(id, patch = {}) {
-    const existing = await this.get(id);
+  async update(accessContext, id, patch = {}) {
+    const existing = await this.get(accessContext, id);
     if (!existing) return null;
 
-    const normalizedPatch = patch;
+    const normalizedPatch = { ...patch };
+    delete normalizedPatch.profileScope;
+    delete normalizedPatch.ownerUserId;
 
-    // Call out to service layer for business logic
     const nextFingerprint = computeUpdateFingerprint(existing, normalizedPatch, config.defaultWidth, config.defaultHeight);
 
     const update = { updated_at: new Date().toISOString() };
     setIfPresent(update, "name", normalizedPatch.name);
     setIfPresent(update, "os", normalizedPatch.os);
-    setIfPresent(update, "browser_type", normalizedPatch.browser_type || normalizedPatch.browserType);
-    setIfPresent(update, "proxy_type", normalizedPatch.proxy_type ?? normalizedPatch.proxy?.type);
-    setIfPresent(update, "proxy_host", normalizedPatch.proxy_host ?? normalizedPatch.proxy?.host);
-    setIfPresent(update, "proxy_port", normalizedPatch.proxy_port ?? normalizedPatch.proxy?.port);
-    setIfPresent(update, "proxy_username", normalizedPatch.proxy_username ?? normalizedPatch.proxy?.username);
-    setIfPresent(update, "proxy_password", normalizedPatch.proxy_password ?? normalizedPatch.proxy?.password);
-    setIfPresent(update, "proxy_reset_url", normalizedPatch.proxy_reset_url);
-    setIfPresent(update, "platform_url", normalizedPatch.platform_url || normalizedPatch.url);
-    setIfPresent(update, "platform_tabs", normalizedPatch.platform_tabs);
-    setIfPresent(update, "platform_username", normalizedPatch.platform_username);
-    setIfPresent(update, "platform_password", normalizedPatch.platform_password);
-    setIfPresent(update, "platform_2fa", normalizedPatch.platform_2fa);
+    setIfPresent(update, "browser_type", normalizedPatch.browserType);
+    setIfPresent(update, "proxy_type", normalizedPatch.proxy?.type);
+    setIfPresent(update, "proxy_host", normalizedPatch.proxy?.host);
+    setIfPresent(update, "proxy_port", normalizedPatch.proxy?.port);
+    setIfPresent(update, "proxy_username", normalizedPatch.proxy?.username);
+    setIfPresent(update, "proxy_password", normalizedPatch.proxy?.password);
+    setIfPresent(update, "proxy_reset_url", normalizedPatch.proxyResetUrl);
+    setIfPresent(update, "platform_url", normalizedPatch.platformUrl);
+    setIfPresent(update, "platform_tabs", normalizedPatch.platformTabs);
+    setIfPresent(update, "platform_username", normalizedPatch.platformUsername);
+    setIfPresent(update, "platform_password", normalizedPatch.platformPassword);
+    setIfPresent(update, "platform_2fa", normalizedPatch.platform2fa);
     setIfPresent(update, "notes", normalizedPatch.notes);
     setIfPresent(update, "tags", normalizedPatch.tags);
-    setIfPresent(update, "group_id", normalizedPatch.group_id);
-    setIfPresent(update, "user_agent", normalizedPatch.user_agent || nextFingerprint?.navigator?.userAgent);
+    setIfPresent(update, "group_id", normalizedPatch.groupId);
+    setIfPresent(update, "user_agent", normalizedPatch.userAgent || nextFingerprint?.navigator?.userAgent);
     setIfPresent(update, "user_data_dir", normalizedPatch.userDataDir);
     setIfPresent(update, "botzvn_config_path", normalizedPatch.botzvnConfigPath);
     setIfPresent(update, "botzvn_token", normalizedPatch.botzvnToken);
+    if (normalizedPatch.resourceSavingMode !== undefined) {
+      update.resource_saving_mode = normalizeResourceSavingMode(normalizedPatch.resourceSavingMode);
+    }
+    if (normalizedPatch.renderingMode !== undefined) {
+      update.rendering_mode = normalizeRenderingMode(normalizedPatch.renderingMode);
+    }
+    if (normalizedPatch.renderingStrategy !== undefined) {
+      update.rendering_strategy = normalizeRenderingStrategy(normalizedPatch.renderingStrategy);
+    }
+    if (normalizedPatch.memoryMode !== undefined) {
+      update.memory_mode = normalizeMemoryMode(normalizedPatch.memoryMode);
+    }
 
     if (nextFingerprint) update.fingerprint = JSON.stringify(nextFingerprint);
     if (normalizedPatch.cookies) update.cookies = JSON.stringify(normalizedPatch.cookies);
-    if (normalizedPatch.startup_args || normalizedPatch.launchArgs) {
-      update.startup_args = JSON.stringify(normalizedPatch.startup_args || normalizedPatch.launchArgs);
+    const nextStartupArgs = normalizedPatch.startupArgs;
+    if (Array.isArray(nextStartupArgs)) {
+      update.startup_args = JSON.stringify(nextStartupArgs);
     }
 
     await this.db("profiles").where({ id }).update(update);
-    return await this.get(id);
+    return await this.get(accessContext, id);
   }
 
-  async updateStatus(id, status) {
+  async updateStatus(accessContext, id, status) {
     await this.db("profiles").where({ id }).update({ status, updated_at: new Date().toISOString() });
   }
 
-  async delete(id) {
-    const changes = await this.db("profiles").where({ id, is_deleted: 0 }).update({ is_deleted: 1, status: "stopped", updated_at: new Date().toISOString() });
+  async delete(accessContext, id) {
+    const existing = await this.get(accessContext, id);
+    if (!existing) return false;
+    const changes = await this.db("profiles").where({ id, is_deleted: 0 }).update({ status: "stopped", is_deleted: 1, updated_at: new Date().toISOString() });
     return changes > 0;
   }
 
-  async restore(id) {
-    const changes = await this.db("profiles").where({ id, is_deleted: 1 }).update({ is_deleted: 0, updated_at: new Date().toISOString() });
+  async restore(accessContext, id) {
+    const existing = await this.get(accessContext, id, { includeDeleted: true });
+    if (!existing) return false;
+
+    let changes = 0;
+    await this.db.transaction(async (trx) => {
+      changes = await trx("profiles").where({ id, is_deleted: 1 }).update({ is_deleted: 0, updated_at: new Date().toISOString() });
+    });
+
     return changes > 0;
   }
 
-  async forceDelete(id) {
+  async forceDelete(accessContext, id) {
+    const existing = await this.get(accessContext, id, { includeDeleted: true });
+    if (!existing) return false;
     const changes = await this.db("profiles").where({ id }).delete();
     return changes > 0;
   }
 
-  // -------------------------------------------------------------------------
-  // Mapping / serialization
-  // -------------------------------------------------------------------------
-
   mapRow(row) {
     const fingerprint = stripChromiumManagedFingerprintFields(safeJson(row.fingerprint, {}));
     const cookies = safeJson(row.cookies, []);
-    const launchArgs = safeJson(row.startup_args, []);
+    const launchArgs = safeJson(row.startupArgs, []);
     const screen = {
       width: fingerprint.screen?.width || config.defaultWidth,
       height: fingerprint.screen?.height || config.defaultHeight,
@@ -213,44 +312,50 @@ export class ProfilesRepository {
       id: row.id,
       name: row.name,
       os: row.os,
-      browser_type: row.browser_type,
-      proxy_type: row.proxy_type,
-      proxy_host: row.proxy_host,
-      proxy_port: row.proxy_port,
-      proxy_username: row.proxy_username,
-      proxy_password: row.proxy_password,
-      proxy_reset_url: row.proxy_reset_url,
-      platform_url: row.platform_url,
-      platform_tabs: row.platform_tabs,
-      platform_username: row.platform_username,
-      platform_password: row.platform_password,
-      platform_2fa: row.platform_2fa,
+      browserType: row.browserType,
+      proxyType: row.proxyType,
+      proxyHost: row.proxyHost,
+      proxyPort: row.proxyPort,
+      proxyUsername: row.proxyUsername,
+      proxyPassword: row.proxyPassword,
+      proxyResetUrl: row.proxyResetUrl,
+      platformUrl: row.platformUrl,
+      platformTabs: row.platformTabs,
+      platformUsername: row.platformUsername,
+      platformPassword: row.platformPassword,
+      platform2fa: row.platform2fa,
       fingerprint,
       cookies,
-      startup_args: launchArgs,
+      startupArgs: launchArgs,
+      resourceSavingMode: row.resourceSavingMode ? normalizeResourceSavingMode(row.resourceSavingMode) : mapOldPerformanceMode(row.performanceMode),
+      renderingMode: normalizeRenderingMode(row.renderingMode),
+      renderingStrategy: normalizeRenderingStrategy(row.renderingStrategy),
+      memoryMode: normalizeMemoryMode(row.memoryMode),
       notes: row.notes || "",
       tags: row.tags || "",
       status: row.status,
-      user_agent: row.user_agent,
-      group_id: row.group_id,
-      is_deleted: Boolean(row.is_deleted),
-      userDataDir: row.user_data_dir || path.join(config.profilesDir, row.id),
+      userAgent: row.userAgent,
+      groupId: row.groupId,
+      isDeleted: Boolean(row.isDeleted),
+      userDataDir: row.userDataDir || path.join(config.profilesDir, row.id),
       screen,
-      url: row.platform_url || "",
-      proxy: row.proxy_host
+      url: row.platformUrl || "",
+      proxy: row.proxyHost
         ? {
-            type: row.proxy_type || "http",
-            host: row.proxy_host,
-            port: row.proxy_port,
-            username: row.proxy_username,
-            password: row.proxy_password,
+            type: row.proxyType || "http",
+            host: row.proxyHost,
+            port: row.proxyPort,
+            username: row.proxyUsername,
+            password: row.proxyPassword,
           }
         : null,
       launchArgs,
-      botzvnConfigPath: row.botzvn_config_path || null,
-      botzvnToken: row.botzvn_token || null,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      botzvnConfigPath: row.botzvnConfigPath || null,
+      botzvnToken: row.botzvnToken || null,
+      profileScope: row.profileScope || "guest",
+      ownerUserId: row.ownerUserId || null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     };
   }
 }

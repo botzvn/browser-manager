@@ -27,7 +27,7 @@ Web-based browser profile manager for BotZVN — create, manage, and launch brow
 ### Requirements
 
 - Docker Engine 24+ (or Docker Desktop)
-- A BotZVN token (`BOTZVN_TOKEN`) (Optional, defaults to local fallback token)
+- A BotZVN token (`BOTZVN_TOKEN`) unless each profile stores its own token
 
 ### Quick Start with Docker
 
@@ -79,29 +79,29 @@ docker compose up -d
 
 ### Environment Variables
 
-| Variable | Default | Description |
-|---|---|---|
-| `BOTZVN_TOKEN` | *(optional)* | BotZVN token used to authenticate when launching browsers (has built-in default) |
-| `PORT` / `MANAGER_PORT` | `8080` | HTTP server port |
-| `MANAGER_DATA_DIR` | `.botzvn-manager` | Root data directory |
-| `PROFILES_DIR` | `.botzvn-manager/profiles` | Browser profile storage directory |
-| `LOGS_DIR` | `.botzvn-manager/logs` | Profile session log directory |
-| `SQLITE_FILE` | `.botzvn-manager/botzvn-manager.db` | SQLite database path |
-| `DATABASE_CLIENT` | *(empty)* | Database client (`pg` for PostgreSQL) |
-| `DATABASE_URL` | *(empty)* | PostgreSQL connection URL (optional, replaces SQLite) |
-| `SCREEN_WIDTH` | `1365` | Default browser screen width |
-| `SCREEN_HEIGHT` | `768` | Default browser screen height |
-| `CDP_PORT_BASE` | `9300` | Starting CDP port (range: 9300–9499) |
-| `VNC_PORT_BASE` | `5900` | Starting VNC port (range: 5900–6099) |
-| `VIEW_IDLE_MS` | `30000` | Idle timeout before closing a VNC view (ms) |
-| `BROWSER_PATH` | `bin/botzvn` | Path to the Chromium binary |
+| Variable                | Default                             | Description                                               |
+| ----------------------- | ----------------------------------- | --------------------------------------------------------- |
+| `BOTZVN_TOKEN`          | _(empty)_                           | BotZVN token used to authenticate when launching browsers |
+| `PORT` / `MANAGER_PORT` | `8080`                              | HTTP server port                                          |
+| `MANAGER_DATA_DIR`      | `.botzvn-manager`                   | Root data directory                                       |
+| `PROFILES_DIR`          | `.botzvn-manager/profiles`          | Browser profile storage directory                         |
+| `LOGS_DIR`              | `.botzvn-manager/logs`              | Profile session log directory                             |
+| `SQLITE_FILE`           | `.botzvn-manager/botzvn-manager.db` | SQLite database path                                      |
+| `SCREEN_WIDTH`          | `1365`                              | Default browser screen width                              |
+| `SCREEN_HEIGHT`         | `768`                               | Default browser screen height                             |
+| `CDP_PORT_BASE`         | `9300`                              | Starting CDP port (range: 9300–9499)                      |
+| `VNC_PORT_BASE`         | `5900`                              | Starting VNC port (range: 5900–6099)                      |
+| `VIEW_IDLE_MS`          | `30000`                             | Idle timeout before closing a VNC view (ms)               |
+| `BROWSER_PATH`          | `browser/botzvn`                    | Path to the Chromium binary                               |
 
 ### Data Structure
 
-Data is stored in the `.botzvn-manager/` directory (or mounted as `/data` volume in Docker):
+Data is stored by default in the `.botzvn-manager/` directory (or mounted as `/data` volume in Docker).
 
-```
-.botzvn-manager/
+> **Note:** You can change the storage directory (e.g., to another drive for more space) by configuring the `MANAGER_DATA_DIR=/path/to/new/directory` environment variable in the `.env` file. All databases, profiles, and logs will automatically be moved to this new directory.
+
+```text
+.botzvn-manager/ (or $MANAGER_DATA_DIR)
 ├── botzvn-manager.db     ← SQLite database (profiles, sessions)
 ├── database-setup.json   ← First-run setup state
 ├── profiles/             ← Chrome user-data-dir for each profile
@@ -119,7 +119,7 @@ Data is stored in the `.botzvn-manager/` directory (or mounted as `/data` volume
 - **Node.js** 20.19+ (see `.nvmrc`)
 - **pnpm** 10+ (`npm install -g pnpm`)
 - **nvm** (recommended for Node.js version management)
-- BotZVN Chromium Linux x64 binary (contact the team)
+- BotZVN Linux x64 bundle from the BotZVN Browser GitHub Releases page
 
 ### Project Structure
 
@@ -176,6 +176,7 @@ cd browser-manager
 ```
 
 The `setup` command will automatically:
+
 - Copy `.env.example` to `.env` if not already present
 - Run `pnpm install`
 - Build the `better-sqlite3` native addon
@@ -201,13 +202,30 @@ BROWSER_PATH=/path/to/botzvn   # Path to the Chromium binary
 ./dev.sh web
 ```
 
-| Server | URL | Description |
-|---|---|---|
-| API | http://localhost:8080 | Express REST API + WebSocket |
-| Web | http://localhost:5173 | Vite dev server (hot reload) |
+| Server | URL                   | Description                  |
+| ------ | --------------------- | ---------------------------- |
+| API    | http://localhost:8080 | Express REST API + WebSocket |
+| Web    | http://localhost:5173 | Vite dev server (hot reload) |
 
 The script automatically:
+
 - Loads nvm and the correct Node.js version from `.nvmrc`
 - Creates `.env` from `.env.example` if not present
 - Rebuilds native addons if needed
 - Frees occupied ports before starting
+
+### Build the production image
+
+Download `botzvn-linux-x64.tar.gz` from the BotZVN Browser GitHub Releases page, then build:
+
+```bash
+mkdir -p browser
+cp /path/to/botzvn-linux-x64.tar.gz ./browser/
+./scripts/build-image.sh
+```
+
+The script extracts the runtime bundle and checks the `botzvn` binary before building. To use a different runtime-base tag:
+
+```bash
+BOTZVN_BASE_IMAGE=botzvn/browser-base:latest ./scripts/build-image.sh v1.0.0
+```

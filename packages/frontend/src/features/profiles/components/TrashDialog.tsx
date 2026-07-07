@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import { Trash2, RotateCcw, Loader2 } from 'lucide-react';
+import { handleApiError } from "@/lib/error-handler";
+import { useEffect, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { Trash2, RotateCcw, Loader2 } from "lucide-react";
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { useAppStore } from '../store';
-import { Checkbox } from '@/components/ui/checkbox';
+import { useTranslation } from "react-i18next";
+
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useAppStore } from "../store";
+import { Checkbox } from "@/components/ui/checkbox";
+import { getErrorMessage } from "@/lib/request";
 
 export function TrashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { trashProfiles, loadTrashProfiles, restoreProfiles, forceDeleteProfiles, isLoading } = useAppStore(
@@ -15,8 +19,10 @@ export function TrashDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       restoreProfiles: s.restoreProfiles,
       forceDeleteProfiles: s.forceDeleteProfiles,
       isLoading: s.isLoading,
-    }))
+    })),
   );
+
+  const { t } = useTranslation("profiles");
 
   const [selected, setSelected] = useState<string[]>([]);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
@@ -29,24 +35,24 @@ export function TrashDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   }, [open, loadTrashProfiles]);
 
   const handleRestore = async (ids: string[]) => {
-    setLoadingAction('restore');
+    setLoadingAction("restore");
     try {
       await restoreProfiles(ids);
-      setSelected(selected.filter(id => !ids.includes(id)));
+      setSelected(selected.filter((id) => !ids.includes(id)));
     } catch (err: any) {
-      alert('Lỗi khôi phục: ' + err.message);
+      handleApiError(t("trash.restoreFailed", "Lỗi khôi phục: ") + getErrorMessage(err));
     }
     setLoadingAction(null);
   };
 
   const handleForceDelete = async (ids: string[]) => {
-    if (!confirm('Bạn có chắc chắn muốn xoá vĩnh viễn? Hành động này KHÔNG THỂ khôi phục!')) return;
-    setLoadingAction('delete');
+    if (!confirm(t("trash.confirmForceDelete", "Bạn có chắc chắn muốn xoá vĩnh viễn? Hành động này KHÔNG THỂ khôi phục!"))) return;
+    setLoadingAction("delete");
     try {
       await forceDeleteProfiles(ids);
-      setSelected(selected.filter(id => !ids.includes(id)));
+      setSelected(selected.filter((id) => !ids.includes(id)));
     } catch (err: any) {
-      alert('Lỗi xoá: ' + err.message);
+      handleApiError(t("trash.deleteFailed", "Lỗi xoá: ") + getErrorMessage(err));
     }
     setLoadingAction(null);
   };
@@ -63,100 +69,88 @@ export function TrashDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] flex flex-col max-h-[85vh]">
+      <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Trash2 className="w-5 h-5 text-red-500" />
-            Thùng rác
+            <Trash2 className="h-5 w-5 text-red-500" />
+            {t("trash.title", "Thùng rác")}
           </DialogTitle>
-          <DialogDescription>
-            Các profile đã xoá nằm ở đây. Bạn có thể khôi phục hoặc xoá vĩnh viễn chúng.
-          </DialogDescription>
+          <DialogDescription>{t("trash.description", "Các profile đã xoá nằm ở đây. Bạn có thể khôi phục hoặc xoá vĩnh viễn chúng.")}</DialogDescription>
         </DialogHeader>
 
         {selected.length > 0 && (
-          <div className="bg-primary/5 border border-primary/20 rounded-md p-2 flex items-center justify-between text-sm mt-2">
-            <span className="font-medium px-2">{selected.length} đã chọn</span>
+          <div className="bg-primary/5 border-primary/20 mt-2 flex items-center justify-between rounded-md border p-2 text-sm">
+            <span className="px-2 font-medium">
+              {selected.length} {t("trash.selected", "đã chọn")}
+            </span>
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                onClick={() => handleRestore(selected)}
-                disabled={loadingAction !== null}
-              >
-                {loadingAction === 'restore' ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <RotateCcw className="w-4 h-4 mr-1.5" />}
-                Khôi phục
+              <Button variant="outline" size="sm" className="h-8 text-blue-600 hover:bg-blue-50 hover:text-blue-700" onClick={() => handleRestore(selected)} disabled={loadingAction !== null}>
+                {loadingAction === "restore" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-1.5 h-4 w-4" />}
+                {t("trash.restore", "Khôi phục")}
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                onClick={() => handleForceDelete(selected)}
-                disabled={loadingAction !== null}
-              >
-                {loadingAction === 'delete' ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Trash2 className="w-4 h-4 mr-1.5" />}
-                Xoá vĩnh viễn
+              <Button variant="outline" size="sm" className="h-8 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleForceDelete(selected)} disabled={loadingAction !== null}>
+                {loadingAction === "delete" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1.5 h-4 w-4" />}
+                {t("trash.forceDelete", "Xoá vĩnh viễn")}
               </Button>
             </div>
           </div>
         )}
 
-        <div className="flex-1 overflow-auto border rounded-md mt-4">
+        <div className="mt-4 flex-1 overflow-auto rounded-md border">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10 shadow-sm border-b">
+            <thead className="sticky top-0 z-10 border-b bg-slate-50 shadow-sm dark:bg-slate-800/50">
               <tr>
                 <th className="w-10 p-3 text-center">
                   <Checkbox checked={allSelected} onCheckedChange={toggleAll} />
                 </th>
-                <th className="p-3 text-left font-medium text-slate-500 uppercase tracking-wider text-xs">Tên Profile</th>
-                <th className="p-3 text-left font-medium text-slate-500 uppercase tracking-wider text-xs">Hệ Điều Hành</th>
-                <th className="p-3 text-right font-medium text-slate-500 uppercase tracking-wider text-xs">Hành Động</th>
+                <th className="p-3 text-left text-xs font-medium tracking-wider text-slate-500 uppercase">{t("trash.profileName", "Tên Profile")}</th>
+                <th className="p-3 text-left text-xs font-medium tracking-wider text-slate-500 uppercase">{t("trash.os", "Hệ Điều Hành")}</th>
+                <th className="p-3 text-right text-xs font-medium tracking-wider text-slate-500 uppercase">{t("trash.actions", "Hành Động")}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {isLoading && trashProfiles.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="p-8 text-center text-slate-500">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />
-                    Đang tải...
+                    <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" />
+                    {t("trash.loading", "Đang tải...")}
                   </td>
                 </tr>
               ) : trashProfiles.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="p-8 text-center text-slate-500">
-                    <Trash2 className="w-8 h-8 mx-auto mb-2 opacity-20" />
-                    Thùng rác trống
+                    <Trash2 className="mx-auto mb-2 h-8 w-8 opacity-20" />
+                    {t("trash.empty", "Thùng rác trống")}
                   </td>
                 </tr>
               ) : (
                 trashProfiles.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                  <tr key={p.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
                     <td className="p-3 text-center">
                       <Checkbox checked={selected.includes(p.id)} onCheckedChange={() => toggleOne(p.id)} />
                     </td>
                     <td className="p-3 font-medium text-slate-800 dark:text-slate-200">{p.name}</td>
                     <td className="p-3 text-slate-500 capitalize">{p.os}</td>
-                    <td className="p-3 text-right space-x-2">
+                    <td className="space-x-2 p-3 text-right">
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                        title="Khôi phục"
+                        className="h-8 w-8 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                        title={t("trash.restore", "Khôi phục")}
                         onClick={() => handleRestore([p.id])}
                         disabled={loadingAction !== null}
                       >
-                        <RotateCcw className="w-4 h-4" />
+                        <RotateCcw className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        title="Xoá vĩnh viễn"
+                        className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700"
+                        title={t("trash.forceDelete", "Xoá vĩnh viễn")}
                         onClick={() => handleForceDelete([p.id])}
                         disabled={loadingAction !== null}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </td>
                   </tr>

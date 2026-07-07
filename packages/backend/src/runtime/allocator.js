@@ -19,8 +19,12 @@ export class Allocator {
   async allocatePort() {
     for (let value = this.min; value <= this.max; value += 1) {
       if (this.used.has(value)) continue;
-      if (await isPortOpen(value)) continue;
+
       this.used.add(value);
+      if (await isPortOpen(value)) {
+        this.used.delete(value);
+        continue;
+      }
       return value;
     }
     throw new Error(`No free ${this.label} in range ${this.min}-${this.max}`);

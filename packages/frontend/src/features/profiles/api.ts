@@ -1,43 +1,48 @@
-import { request } from '@/lib/request';
-import type { ExtensionData } from '../../extensions/api';
-import type { CreateProfilePayload, ProfileData, ProxyCheckResult } from './types';
+import { request } from "@/lib/request";
+import type { ExtensionData } from "../extensions/api";
+import type { CreateProfilePayload, ProfileData, ProxyCheckResult } from "./types";
 
-export type { CreateProfilePayload, ProfileData } from './types';
+export type { CreateProfilePayload, ProfileData } from "./types";
 
 type ManagerProfile = {
   id: string;
   name: string;
   os?: string;
-  browser_type?: string;
-  proxy_type?: string | null;
-  proxy_host?: string | null;
-  proxy_port?: number | null;
-  proxy_username?: string | null;
-  proxy_password?: string | null;
-  proxy_reset_url?: string | null;
-  platform_url?: string | null;
-  platform_tabs?: string | null;
-  platform_username?: string | null;
-  platform_password?: string | null;
-  platform_2fa?: string | null;
+  browser?: { type?: string };
+  proxy?: {
+    type?: string | null;
+    host?: string | null;
+    port?: number | null;
+    username?: string | null;
+    password?: string | null;
+    resetUrl?: string | null;
+  };
+  platform?: {
+    url?: string | null;
+    tabs?: string | null;
+    username?: string | null;
+    password?: string | null;
+    twoFactor?: string | null;
+  };
   fingerprint?: Record<string, any>;
   cookies?: any[];
-  startup_args?: string[];
-  notes?: string;
-  tags?: string;
-  status?: 'running' | 'stopped';
-  user_agent?: string | null;
-  group_id?: string | null;
-  group_name?: string | null;
-  group_color?: string | null;
-  url?: string;
-  screen?: { width: number; height: number };
-  proxy?: unknown;
-  launchArgs?: string[];
-  createdAt?: string;
-  updatedAt?: string;
+  settings?: {
+    startupArgs?: string[];
+    resourceSavingMode?: ProfileData["resource_saving_mode"];
+    renderingMode?: ProfileData["rendering_mode"];
+    renderingStrategy?: ProfileData["rendering_strategy"];
+    memoryMode?: ProfileData["memory_mode"];
+  };
+  metadata?: {
+    notes?: string;
+    tags?: string;
+    status?: "running" | "stopped";
+    createdAt?: string | null;
+    updatedAt?: string | null;
+  };
+  group?: { id?: string; name?: string | null; color?: string | null } | null;
   runtime?: {
-    status: 'running' | 'stopped';
+    status: "running" | "stopped";
     display?: string;
     cdpPort?: number;
     cdpUrl?: string;
@@ -55,84 +60,104 @@ type ProfilesResponse =
     };
 
 function toProfileData(profile: ManagerProfile): ProfileData {
-  const proxy = typeof profile.proxy === 'object' && profile.proxy ? (profile.proxy as Record<string, any>) : {};
+  const proxy = profile.proxy || {};
+  const platform = profile.platform || {};
+  const settings = profile.settings || {};
+  const metadata = profile.metadata || {};
   return {
     id: profile.id,
     name: profile.name,
-    os: profile.os || 'linux',
-    browser_type: profile.browser_type || 'botzvn',
-    proxy_type: profile.proxy_type ?? proxy.type ?? null,
-    proxy_host: profile.proxy_host ?? proxy.host ?? null,
-    proxy_port: profile.proxy_port ?? proxy.port ?? null,
-    proxy_username: profile.proxy_username ?? proxy.username ?? null,
-    proxy_password: profile.proxy_password ?? proxy.password ?? null,
-    proxy_reset_url: profile.proxy_reset_url ?? null,
-    platform_url: profile.platform_url ?? profile.url ?? null,
-    platform_tabs: profile.platform_tabs ?? null,
-    platform_username: profile.platform_username ?? null,
-    platform_password: profile.platform_password ?? null,
-    platform_2fa: profile.platform_2fa ?? null,
+    os: profile.os || "linux",
+    browser_type: profile.browser?.type || "botzvn",
+    proxy_type: proxy.type ?? null,
+    proxy_host: proxy.host ?? null,
+    proxy_port: proxy.port ?? null,
+    proxy_username: proxy.username ?? null,
+    proxy_password: proxy.password ?? null,
+    proxy_reset_url: proxy.resetUrl ?? null,
+    platform_url: platform.url ?? null,
+    platform_tabs: platform.tabs ?? null,
+    platform_username: platform.username ?? null,
+    platform_password: platform.password ?? null,
+    platform_2fa: platform.twoFactor ?? null,
     fingerprint: {
       ...(profile.fingerprint || {}),
-      screen: profile.screen ?? profile.fingerprint?.screen,
+      screen: profile.fingerprint?.screen,
       display: profile.runtime?.display,
       cdpPort: profile.runtime?.cdpPort,
       viewer: profile.runtime?.viewer,
     },
     cookies: profile.cookies ?? [],
-    startup_args: profile.startup_args ?? profile.launchArgs ?? [],
-    notes: profile.notes || (profile.runtime?.display ? `DISPLAY ${profile.runtime.display}` : ''),
-    tags: profile.tags || (profile.runtime?.viewer?.active ? 'viewer' : ''),
-    status: profile.runtime?.status === 'running' || profile.status === 'running' ? 'running' : 'stopped',
+    startup_args: settings.startupArgs ?? [],
+    resource_saving_mode: settings.resourceSavingMode ?? "off",
+    performance_mode: settings.resourceSavingMode ?? "off",
+    rendering_mode: settings.renderingMode ?? "inherit",
+    rendering_strategy: settings.renderingStrategy ?? "adaptive",
+    memory_mode: settings.memoryMode ?? "inherit",
+    notes: metadata.notes || (profile.runtime?.display ? `DISPLAY ${profile.runtime.display}` : ""),
+    tags: metadata.tags || (profile.runtime?.viewer?.active ? "viewer" : ""),
+    status: profile.runtime?.status === "running" || metadata.status === "running" ? "running" : "stopped",
     wsEndpoint: profile.runtime?.cdpUrl,
-    updated_at: profile.updatedAt ?? profile.createdAt ?? new Date().toISOString(),
-    group_id: profile.group_id ?? undefined,
-    group_name: profile.group_name || 'All',
-    group_color: profile.group_color || '#1c92d2',
-    user_agent: profile.user_agent ?? undefined,
+    updated_at: metadata.updatedAt ?? metadata.createdAt ?? new Date().toISOString(),
+    group_id: profile.group?.id ?? undefined,
+    group_name: profile.group?.name || "All",
+    group_color: profile.group?.color || "#1c92d2",
+    user_agent: profile.fingerprint?.navigator?.userAgent,
   };
 }
 
 function toManagerPayload(payload: Partial<CreateProfilePayload>) {
   const fingerprint = payload.fingerprint as Record<string, any> | undefined;
-  const screen = fingerprint?.screen as { width?: number; height?: number } | undefined;
   return {
     name: payload.name,
     os: payload.os,
-    browser_type: payload.browser_type,
-    proxy_type: payload.proxy_type,
-    proxy_host: payload.proxy_host,
-    proxy_port: payload.proxy_port,
-    proxy_username: payload.proxy_username,
-    proxy_password: payload.proxy_password,
-    proxy_reset_url: payload.proxy_reset_url,
-    url: payload.platform_url || undefined,
-    platform_url: payload.platform_url || undefined,
-    platform_tabs: payload.platform_tabs,
-    platform_username: payload.platform_username,
-    platform_password: payload.platform_password,
-    platform_2fa: payload.platform_2fa,
+    browser: { type: payload.browser_type },
+    proxy: {
+      type: payload.proxy_type,
+      host: payload.proxy_host,
+      port: payload.proxy_port,
+      username: payload.proxy_username,
+      password: payload.proxy_password,
+      resetUrl: payload.proxy_reset_url,
+    },
+    platform: {
+      url: payload.platform_url,
+      tabs: payload.platform_tabs,
+      username: payload.platform_username,
+      password: payload.platform_password,
+      twoFactor: payload.platform_2fa,
+    },
     fingerprint,
     cookies: payload.cookies,
-    notes: payload.notes,
-    tags: payload.tags,
-    group_id: payload.group_id,
-    screen,
-    launchArgs: payload.startup_args ?? [],
-    startup_args: payload.startup_args ?? [],
+    group: payload.group_id ? { id: payload.group_id } : null,
+    settings: {
+      startupArgs: payload.startup_args ?? [],
+      resourceSavingMode: payload.resource_saving_mode ?? payload.performance_mode ?? "off",
+      renderingMode: payload.rendering_mode ?? "inherit",
+      renderingStrategy: payload.rendering_strategy ?? "adaptive",
+      memoryMode: payload.memory_mode ?? "inherit",
+    },
+    metadata: { notes: payload.notes, tags: payload.tags },
   };
 }
 
-export async function fetchProfiles(search?: string, groupId?: string) {
+export async function fetchProfiles(search?: string, groupIds?: string[]) {
   const params = new URLSearchParams();
-  if (search?.trim()) params.set('search', search.trim());
-  if (groupId && groupId !== 'all') params.set('group_id', groupId);
-  const response = await request<ProfilesResponse>(`/profiles${params.size ? `?${params.toString()}` : ''}`);
+  if (search?.trim()) params.set("search", search.trim());
+
+  const hasFilter = groupIds && groupIds.length > 0 && !groupIds.includes("all");
+  if (hasFilter && groupIds.length === 1 && groupIds[0] !== "uncategorized") {
+    params.set("groupId", groupIds[0]);
+  }
+
+  const response = await request<ProfilesResponse>(`/profiles${params.size ? `?${params.toString()}` : ""}`);
   const raw = Array.isArray(response) ? response : response.profiles || response.data || [];
   const profiles = raw.map(toProfileData);
   const q = search?.trim().toLowerCase();
-  const filtered = q ? profiles.filter((p) => [p.name, p.id, p.platform_url, p.notes, p.tags].join(' ').toLowerCase().includes(q)) : profiles;
-  const grouped = groupId && groupId !== 'all' ? filtered.filter((p) => p.group_id === groupId) : filtered;
+  const filtered = q ? profiles.filter((p) => [p.name, p.id, p.platform_url, p.notes, p.tags].join(" ").toLowerCase().includes(q)) : profiles;
+
+  const grouped = hasFilter ? filtered.filter((p) => groupIds.some((gid) => (gid === "uncategorized" ? !p.group_id : p.group_id === gid))) : filtered;
+
   const total = Array.isArray(response) ? grouped.length : (response.total ?? response.pagination?.total ?? grouped.length);
   return { profiles: grouped, total };
 }
@@ -143,90 +168,112 @@ export async function getProfile(id: string) {
 
 export async function createProfile(payload: CreateProfilePayload) {
   return toProfileData(
-    await request<ManagerProfile>('/profiles', {
-      method: 'POST',
+    await request<ManagerProfile>("/profiles", {
+      method: "POST",
       body: JSON.stringify(toManagerPayload(payload)),
-    })
+    }),
   );
 }
 
 export async function updateProfile(id: string, payload: Partial<CreateProfilePayload>) {
   return toProfileData(
     await request<ManagerProfile>(`/profiles/${id}`, {
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify(toManagerPayload(payload)),
-    })
+    }),
   );
 }
 
 export async function deleteProfile(id: string) {
-  await request<{ ok: boolean }>(`/profiles/${id}`, { method: 'DELETE' });
-  return { message: 'Profile deleted' };
+  await request<{ ok: boolean }>(`/profiles/${id}`, { method: "DELETE" });
+  return { message: "Profile deleted" };
+}
+
+export async function clearProfileData(id: string) {
+  await request<{ ok: boolean }>(`/profiles/${id}/clear-data`, { method: "POST" });
+  return { message: "Profile data cleared" };
 }
 
 export async function fetchTrashProfiles() {
-  const response = await request<ProfilesResponse>('/profiles/trash');
+  const response = await request<ProfilesResponse>("/profiles/trash");
   const raw = Array.isArray(response) ? response : response.profiles || response.data || [];
-  return { profiles: raw.map(toProfileData), total: Array.isArray(response) ? raw.length : (response.total ?? raw.length) };
+  return {
+    profiles: raw.map(toProfileData),
+    total: Array.isArray(response) ? raw.length : (response.total ?? raw.length),
+  };
 }
 
 export async function restoreProfile(id: string) {
-  await request<{ ok: boolean }>(`/profiles/${id}/restore`, { method: 'POST' });
-  return { message: 'Profile restored', id };
+  await request<{ ok: boolean }>(`/profiles/${id}/restore`, { method: "POST" });
+  return { message: "Profile restored", id };
 }
 
 export async function forceDeleteProfile(id: string) {
-  await request<{ ok: boolean }>(`/profiles/${id}/force`, { method: 'DELETE' });
-  return { message: 'Profile deleted permanently' };
+  await request<{ ok: boolean }>(`/profiles/${id}/force`, { method: "DELETE" });
+  return { message: "Profile deleted permanently" };
 }
 
 export async function fetchAllTags(): Promise<string[]> {
-  return request<string[]>('/profiles/tags');
+  return request<string[]>("/profiles/tags");
 }
 
 export async function startProfile(id: string) {
-  const runtime = await request<{ cdpUrl?: string; cdpPort?: number }>(`/profiles/${id}/start`, { method: 'POST' });
+  const runtime = await request<{ cdpUrl?: string; cdpPort?: number }>(`/profiles/${id}/start`, {
+    method: "POST",
+    maxRetries: 0,
+    timeoutMs: 60_000,
+  });
   return {
-    message: 'Browser launched',
+    message: "Browser launched",
     pid: -1,
-    wsEndpoint: runtime.cdpUrl || (runtime.cdpPort ? `/api/profiles/${id}/cdp` : ''),
+    wsEndpoint: runtime.cdpUrl || (runtime.cdpPort ? `/api/profiles/${id}/cdp` : ""),
   };
 }
 
 export async function stopProfile(id: string) {
-  await request<{ ok: boolean }>(`/profiles/${id}/stop`, { method: 'POST' });
-  return { message: 'Browser stopped' };
+  await request<{ ok: boolean }>(`/profiles/${id}/stop`, { method: "POST" });
+  return { message: "Browser stopped" };
 }
 
 export async function getProfileStatus(id: string) {
-  const runtime = await request<ManagerProfile['runtime']>(`/profiles/${id}/status`);
+  const runtime = await request<ManagerProfile["runtime"]>(`/profiles/${id}/status`);
   return {
-    status: runtime?.status === 'running' ? 'running' : 'stopped',
+    status: runtime?.status === "running" ? "running" : "stopped",
     pid: -1,
     wsEndpoint: runtime?.cdpUrl,
   };
 }
 
+export async function getProfilesStatus(ids: string[]) {
+  const runtimes = await request<Record<string, ManagerProfile["runtime"]>>("/profiles/status", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+  const results: Record<string, { status: "running" | "stopped"; pid: number; wsEndpoint?: string }> = {};
+  for (const id of ids) {
+    const runtime = runtimes[id];
+    results[id] = {
+      status: runtime?.status === "running" ? "running" : "stopped",
+      pid: -1,
+      wsEndpoint: runtime?.cdpUrl,
+    };
+  }
+  return results;
+}
 
-export async function checkProxy(params?: {
-  proxy_type?: string;
-  proxy_host: string;
-  proxy_port: number;
-  proxy_username?: string;
-  proxy_password?: string;
-}): Promise<ProxyCheckResult> {
-  if (!params || !params.proxy_host || !params.proxy_port) {
-    return { ok: false, error: 'Missing proxy host or port' };
+export async function checkProxy(params?: { type?: string; host: string; port: number; username?: string; password?: string }): Promise<ProxyCheckResult> {
+  if (!params || !params.host || !params.port) {
+    return { ok: false, error: "Missing proxy host or port" };
   }
   try {
-    return await request<ProxyCheckResult>('/proxy/check', {
-      method: 'POST',
+    return await request<ProxyCheckResult>("/proxy/check", {
+      method: "POST",
       body: JSON.stringify({
-        proxy_type: params.proxy_type || 'http',
-        proxy_host: params.proxy_host,
-        proxy_port: params.proxy_port,
-        proxy_username: params.proxy_username || '',
-        proxy_password: params.proxy_password || '',
+        type: params.type || "http",
+        host: params.host,
+        port: params.port,
+        username: params.username || "",
+        password: params.password || "",
       }),
     });
   } catch (err) {
@@ -235,19 +282,22 @@ export async function checkProxy(params?: {
 }
 
 export async function startProfileViewer(id: string) {
-  return request<{ wsPath: string }>(`/profiles/${id}/view/start`, { method: 'POST' });
+  return request<{ wsPath: string }>(`/profiles/${id}/view/start`, { method: "POST" });
 }
 
 export async function stopProfileViewer(id: string) {
-  return request<{ ok: boolean }>(`/profiles/${id}/view/stop`, { method: 'POST' });
+  return request<{ ok: boolean }>(`/profiles/${id}/view/stop`, { method: "POST" });
 }
 
-export async function getProfileExtensions(_profileId: string): Promise<ExtensionData[]> {
-  return [];
+export async function getProfileExtensions(profileId: string): Promise<ExtensionData[]> {
+  return request<ExtensionData[]>(`/extensions/profile/${profileId}`);
 }
 
-export async function setProfileExtensions(_profileId: string, _extensionIds: string[]): Promise<ExtensionData[]> {
-  return [];
+export async function setProfileExtensions(profileId: string, extensionIds: string[]): Promise<ExtensionData[]> {
+  return request<ExtensionData[]>(`/extensions/profile/${profileId}`, {
+    method: "POST",
+    body: JSON.stringify({ extensionIds }),
+  });
 }
 
 export async function removeProfileExtension() {

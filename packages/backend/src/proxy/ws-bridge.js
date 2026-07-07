@@ -1,5 +1,8 @@
 import net from "node:net";
 import WebSocket, { WebSocketServer } from "ws";
+import { logger as getLogger } from "../utils/logger.js";
+
+const logger = getLogger("core");
 
 export class VncWsBridge {
   constructor(runtimeManager) {
@@ -27,7 +30,14 @@ export class VncWsBridge {
     return true;
   }
 
+  /*
+   * Bridges data traffic between a frontend WebSocket connection and local VNC server.
+   * Tracks viewer count on connection open/close to coordinate lazy VNC shutdown.
+   */
   bridge(ws, runtime) {
+    const profileId = runtime.profile.id;
+    this.runtimeManager.incrementViewerCount(profileId).catch(logger.error);
+
     const tcp = net.connect({ host: "127.0.0.1", port: runtime.viewer.vncPort });
     tcp.on("data", (chunk) => {
       if (ws.readyState === WebSocket.OPEN) ws.send(chunk);
@@ -41,7 +51,16 @@ export class VncWsBridge {
     ws.on("message", (data) => {
       if (tcp.writable) tcp.write(Buffer.from(data));
     });
-    ws.on("close", () => tcp.destroy());
-    ws.on("error", () => tcp.destroy());
+
+    let closed = false;
+    const handleClose = () => {
+      if (closed) return;
+      closed = true;
+      tcp.destroy();
+      this.runtimeManager.decrementViewerCount(profileId).catch(logger.error);
+    };
+
+    ws.on("close", handleClose);
+    ws.on("error", handleClose);
   }
 }

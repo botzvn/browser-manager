@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import type { GroupData } from "@/lib/api";
-import { createGroup, deleteGroup,fetchGroups, updateGroup } from "@/lib/api";
+import { createGroup, deleteGroup, fetchGroups, updateGroup } from "@/lib/api";
 
 interface GroupStore {
   groups: GroupData[];

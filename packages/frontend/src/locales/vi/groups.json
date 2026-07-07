@@ -1,5 +1,6 @@
 {
   "title": "Quản lý Nhóm",
+  "subtitle": "Tổ chức các profile trình duyệt của bạn thành các nhóm",
   "create": "Tạo Nhóm",
   "edit": "Sửa",
   "delete": "Xóa",
@@ -14,5 +15,6 @@
   "all": "Tất cả Profiles",
   "confirmDelete": "Bạn có chắc muốn xóa nhóm này? Các profiles trong nhóm sẽ KHÔNG bị xóa mà sẽ trở về trạng thái Chưa phân loại.",
   "selectColor": "Chọn màu",
-  "noGroups": "Chưa có nhóm nào. Hãy tạo nhóm để sắp xếp profile của bạn."
+  "noGroups": "Chưa có nhóm nào. Hãy tạo nhóm để sắp xếp profile của bạn.",
+  "noGroupsHint": "Tạo nhóm để tổ chức và quản lý các profile trình duyệt của bạn cùng nhau."
 }

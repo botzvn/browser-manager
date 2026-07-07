@@ -12,22 +12,22 @@ const TIMEOUT_MS = 12_000;
 import https from "node:https";
 
 async function performProxyCheck(params) {
-  const { proxy_type = "http", proxy_host, proxy_port, proxy_username = "", proxy_password = "" } = params || {};
+  const { type = "http", host, port: rawPort, username = "", password = "" } = params || {};
 
-  if (!proxy_host || !proxy_port) {
-    throw new Error("Missing proxy_host or proxy_port");
+  if (!host || !rawPort) {
+    throw new Error("Missing proxy host or port");
   }
 
-  const port = Number(proxy_port);
+  const port = Number(rawPort);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("Invalid proxy_port");
   }
 
-  const encodedUser = proxy_username ? encodeURIComponent(proxy_username) : "";
-  const encodedPass = proxy_password ? encodeURIComponent(proxy_password) : "";
+  const encodedUser = username ? encodeURIComponent(username) : "";
+  const encodedPass = password ? encodeURIComponent(password) : "";
   const auth = encodedUser ? `${encodedUser}:${encodedPass}@` : "";
-  const scheme = proxy_type.toLowerCase() === "socks5" ? "socks5" : proxy_type.toLowerCase() === "socks4" ? "socks4" : "http";
-  const proxyUrl = `${scheme}://${auth}${proxy_host}:${port}`;
+  const scheme = type.toLowerCase() === "socks5" ? "socks5" : type.toLowerCase() === "socks4" ? "socks4" : "http";
+  const proxyUrl = `${scheme}://${auth}${host}:${port}`;
 
   let agent;
   if (scheme === "socks5" || scheme === "socks4") {
@@ -41,37 +41,43 @@ async function performProxyCheck(params) {
       reject(new Error("Proxy timeout"));
     }, TIMEOUT_MS);
 
-    const req = https.get(GEO_CHECK_URL, {
-      agent,
-      headers: { "User-Agent": "botzvn-proxy-checker/1.0" },
-    }, (res) => {
-      if (res.statusCode !== 200) {
-        clearTimeout(timer);
-        res.resume(); // consume response data to free up memory
-        return reject(new Error(`External service returned HTTP ${res.statusCode}`));
-      }
-
-      let data = "";
-      res.on("data", (chunk) => { data += chunk; });
-      res.on("end", () => {
-        clearTimeout(timer);
-        try {
-          const json = JSON.parse(data);
-          resolve({
-            ok: true,
-            ip: json.ip,
-            country: json.country || json.country_code,
-            city: json.city,
-            org: json.organization_name,
-            timezone: json.timezone,
-            lat: json.latitude,
-            lon: json.longitude,
-          });
-        } catch (err) {
-          reject(new Error("Invalid response from geo service"));
+    const req = https.get(
+      GEO_CHECK_URL,
+      {
+        agent,
+        headers: { "User-Agent": "botzvn-proxy-checker/1.0" },
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          clearTimeout(timer);
+          res.resume();
+          return reject(new Error(`External service returned HTTP ${res.statusCode}`));
         }
-      });
-    });
+
+        let data = "";
+        res.on("data", (chunk) => {
+          data += chunk;
+        });
+        res.on("end", () => {
+          clearTimeout(timer);
+          try {
+            const json = JSON.parse(data);
+            resolve({
+              ok: true,
+              ip: json.ip,
+              country: json.country || json.country_code,
+              city: json.city,
+              org: json.organization_name,
+              timezone: json.timezone,
+              lat: json.latitude,
+              lon: json.longitude,
+            });
+          } catch (err) {
+            reject(new Error("Invalid response from geo service"));
+          }
+        });
+      },
+    );
 
     req.on("error", (err) => {
       clearTimeout(timer);
@@ -80,16 +86,14 @@ async function performProxyCheck(params) {
   });
 }
 
-// GET /api/proxy - Get all proxies
 router.get(
   "/",
   asyncHandler(async (req, res) => {
     const list = await proxiesRepository.list();
     res.json(list);
-  })
+  }),
 );
 
-// POST /api/proxy - Create multiple proxies
 router.post(
   "/",
   asyncHandler(async (req, res) => {
@@ -99,10 +103,9 @@ router.post(
     }
     const inserted = await proxiesRepository.createMany(proxies);
     res.status(201).json({ success: true, inserted });
-  })
+  }),
 );
 
-// PUT /api/proxy/:id - Update proxy
 router.put(
   "/:id",
   asyncHandler(async (req, res) => {
@@ -111,10 +114,9 @@ router.put(
       return res.status(404).json({ error: "Proxy not found" });
     }
     res.json({ success: true });
-  })
+  }),
 );
 
-// DELETE /api/proxy/:id - Delete proxy
 router.delete(
   "/:id",
   asyncHandler(async (req, res) => {
@@ -123,16 +125,14 @@ router.delete(
       return res.status(404).json({ error: "Proxy not found" });
     }
     res.json({ success: true });
-  })
+  }),
 );
 
-// POST /api/proxy/check - Check proxy (single or bulk)
 router.post(
   "/check",
   asyncHandler(async (req, res) => {
     const { proxies } = req.body || {};
 
-    // Bulk check
     if (Array.isArray(proxies)) {
       if (proxies.length === 0) {
         return res.json({ success: true, results: [] });
@@ -146,32 +146,32 @@ router.post(
           const startTime = Date.now();
           try {
             const checkResult = await performProxyCheck({
-              proxy_type: proxy.type,
-              proxy_host: proxy.host,
-              proxy_port: proxy.port,
-              proxy_username: proxy.username,
-              proxy_password: proxy.password,
+              type: proxy.type,
+              host: proxy.host,
+              port: proxy.port,
+              username: proxy.username,
+              password: proxy.password,
             });
             const latency = Date.now() - startTime;
-            const country_code = checkResult.country || "UNKNOWN";
+            const countryCode = checkResult.country || "UNKNOWN";
 
             await proxiesRepository.update(proxy.id, {
               status: "ACTIVE",
               latency,
-              country_code,
+              countryCode,
             });
 
             results.push({
               id: proxy.id,
               status: "ACTIVE",
               latency,
-              country_code,
+              countryCode,
             });
           } catch (err) {
             await proxiesRepository.update(proxy.id, {
               status: "DEAD",
               latency: null,
-              country_code: null,
+              countryCode: null,
             });
             results.push({
               id: proxy.id,
@@ -179,20 +179,19 @@ router.post(
               error: err.message || "Connection failed",
             });
           }
-        })
+        }),
       );
 
       return res.json({ success: true, results });
     }
 
-    // Single check (standard payload)
     try {
       const result = await performProxyCheck(req.body);
       res.json(result);
     } catch (err) {
       res.json({ ok: false, error: err.message || "Connection failed" });
     }
-  })
+  }),
 );
 
 export default router;

@@ -27,7 +27,7 @@ Trình quản lý browser profile cho BotZVN — giao diện web để tạo, qu
 ### Yêu cầu
 
 - Docker Engine 24+ (hoặc Docker Desktop)
-- Token BotZVN (`BOTZVN_TOKEN`) (Tùy chọn, mặc định sử dụng fallback token nội bộ)
+- Token BotZVN (`BOTZVN_TOKEN`) trừ khi từng profile đã lưu token riêng
 
 ### Chạy nhanh với Docker
 
@@ -79,29 +79,29 @@ docker compose up -d
 
 ### Biến môi trường
 
-| Biến | Mặc định | Mô tả |
-|---|---|---|
-| `BOTZVN_TOKEN` | *(tùy chọn)* | Token BotZVN để xác thực khi mở browser (đã có sẵn mặc định) |
-| `PORT` / `MANAGER_PORT` | `8080` | Cổng HTTP server |
-| `MANAGER_DATA_DIR` | `.botzvn-manager` | Thư mục lưu toàn bộ dữ liệu |
-| `PROFILES_DIR` | `.botzvn-manager/profiles` | Thư mục chứa browser profiles |
-| `LOGS_DIR` | `.botzvn-manager/logs` | Thư mục log của các profile |
-| `SQLITE_FILE` | `.botzvn-manager/botzvn-manager.db` | Đường dẫn SQLite database |
-| `DATABASE_CLIENT` | *(trống)* | Database client (`pg` nếu dùng PostgreSQL) |
-| `DATABASE_URL` | *(trống)* | Kết nối PostgreSQL (tùy chọn, thay thế SQLite) |
-| `SCREEN_WIDTH` | `1365` | Độ rộng màn hình browser mặc định |
-| `SCREEN_HEIGHT` | `768` | Chiều cao màn hình browser mặc định |
-| `CDP_PORT_BASE` | `9300` | Cổng CDP bắt đầu (range: 9300–9499) |
-| `VNC_PORT_BASE` | `5900` | Cổng VNC bắt đầu (range: 5900–6099) |
-| `BROWSER_PATH` | `bin/botzvn` | Đường dẫn tới Chromium binary |
-| `VIEW_IDLE_MS` | `30000` | Thời gian idle trước khi đóng VNC view (ms) |
+| Biến                    | Mặc định                            | Mô tả                                       |
+| ----------------------- | ----------------------------------- | ------------------------------------------- |
+| `BOTZVN_TOKEN`          | _(trống)_                           | Token BotZVN để xác thực khi mở browser     |
+| `PORT` / `MANAGER_PORT` | `8080`                              | Cổng HTTP server                            |
+| `MANAGER_DATA_DIR`      | `.botzvn-manager`                   | Thư mục lưu toàn bộ dữ liệu                 |
+| `PROFILES_DIR`          | `.botzvn-manager/profiles`          | Thư mục chứa browser profiles               |
+| `LOGS_DIR`              | `.botzvn-manager/logs`              | Thư mục log của các profile                 |
+| `SQLITE_FILE`           | `.botzvn-manager/botzvn-manager.db` | Đường dẫn SQLite database                   |
+| `SCREEN_WIDTH`          | `1365`                              | Độ rộng màn hình browser mặc định           |
+| `SCREEN_HEIGHT`         | `768`                               | Chiều cao màn hình browser mặc định         |
+| `CDP_PORT_BASE`         | `9300`                              | Cổng CDP bắt đầu (range: 9300–9499)         |
+| `VNC_PORT_BASE`         | `5900`                              | Cổng VNC bắt đầu (range: 5900–6099)         |
+| `BROWSER_PATH`          | `browser/botzvn`                    | Đường dẫn tới Chromium binary               |
+| `VIEW_IDLE_MS`          | `30000`                             | Thời gian idle trước khi đóng VNC view (ms) |
 
 ### Cấu trúc dữ liệu
 
-Dữ liệu được lưu trong thư mục `.botzvn-manager/` (hoặc mount volume `/data` khi dùng Docker):
+Dữ liệu được lưu mặc định trong thư mục `.botzvn-manager/` (hoặc mount volume `/data` khi dùng Docker).
 
-```
-.botzvn-manager/
+> **Lưu ý:** Bạn có thể đổi thư mục lưu trữ sang nơi khác (ví dụ ra ổ đĩa khác để có thêm dung lượng) bằng cách cấu hình biến môi trường `MANAGER_DATA_DIR=/đường/dẫn/tới/thư/mục/mới` trong file `.env`. Toàn bộ database, profiles và logs sẽ tự động được chuyển sang thư mục mới này.
+
+```text
+.botzvn-manager/ (hoặc $MANAGER_DATA_DIR)
 ├── botzvn-manager.db     ← SQLite database (profiles, sessions)
 ├── database-setup.json   ← Trạng thái setup lần đầu
 ├── profiles/             ← Chrome user-data-dir của từng profile
@@ -119,7 +119,7 @@ Dữ liệu được lưu trong thư mục `.botzvn-manager/` (hoặc mount volu
 - **Node.js** 20.19+ (xem file `.nvmrc`)
 - **pnpm** 10+ (`npm install -g pnpm`)
 - **nvm** (khuyến nghị để quản lý version Node.js)
-- Chromium binary BotZVN Linux x64 (liên hệ team để lấy)
+- Bundle BotZVN Linux x64 từ trang GitHub Releases của BotZVN Browser
 
 ### Cấu trúc project
 
@@ -165,7 +165,7 @@ browser-manager/
 └── pnpm-workspace.yaml
 ```
 
-### Cài đặt
+### Cài đặt & Thiết lập môi trường dev
 
 **1. Clone repo và cài dependencies:**
 
@@ -176,6 +176,7 @@ cd browser-manager
 ```
 
 Lệnh `setup` sẽ tự động:
+
 - Tạo file `.env` từ `.env.example` nếu chưa có
 - Chạy `pnpm install`
 - Build native addon `better-sqlite3`
@@ -190,6 +191,8 @@ BROWSER_PATH=/path/to/botzvn   # Đường dẫn tới Chromium binary
 
 ### Chạy dev mode
 
+Sử dụng script `dev.sh` để chạy dev server (Native):
+
 ```bash
 # Chạy cả API và Web dev server
 ./dev.sh
@@ -201,13 +204,55 @@ BROWSER_PATH=/path/to/botzvn   # Đường dẫn tới Chromium binary
 ./dev.sh web
 ```
 
-| Server | URL | Mô tả |
-|---|---|---|
-| API | http://localhost:8080 | Express REST API + WebSocket |
-| Web | http://localhost:5173 | Vite dev server (hot reload) |
+| Server | URL                   | Mô tả                        |
+| ------ | --------------------- | ---------------------------- |
+| API    | http://localhost:8080 | Express REST API + WebSocket |
+| Web    | http://localhost:5173 | Vite dev server (hot reload) |
 
 Script tự động:
+
 - Load nvm và đúng Node.js version từ `.nvmrc`
 - Tạo `.env` từ `.env.example` nếu chưa có
 - Rebuild native addons nếu cần
 - Giải phóng port nếu đang bị chiếm
+
+---
+
+### Build production image
+
+BotZVN Manager cung cấp sẵn script để build production Docker image dựa trên base image đã cài đặt đủ thư viện GUI cần thiết cho Chromium.
+
+**Bước 1:** Chuẩn bị Chromium binary:
+
+```bash
+# Tải bundle Linux x64 từ GitHub Releases rồi đặt vào thư mục browser/
+mkdir -p browser
+cp /path/to/botzvn-linux-x64.tar.gz ./browser/
+
+# Hoặc đặt trực tiếp thư mục binary đã giải nén vào browser/
+```
+
+**Bước 2:** Chạy lệnh build:
+
+```bash
+# Build với tag mặc định (latest)
+./scripts/build-image.sh
+
+# Hoặc build với tag cụ thể
+./scripts/build-image.sh v1.0.0
+
+# Nếu tag của browser-base khác tag image cần build
+BOTZVN_BASE_IMAGE=botzvn/browser-base:latest ./scripts/build-image.sh v1.0.0
+```
+
+Script sẽ tự động:
+
+- Giải nén file `.tar.gz` (nếu có)
+- Kiểm tra binary `botzvn` trước khi bắt đầu Docker build
+- Dùng `botzvn/browser-base:<tag>` hoặc giá trị `BOTZVN_BASE_IMAGE`
+- Build frontend và backend production
+- Đóng gói toàn bộ thành image `botzvn/browser-aio:latest`
+
+### Image Variants
+
+- `botzvn/browser-aio:latest` — Phiên bản All-In-One (Opensource), chứa đầy đủ API server, Manager UI và runtime Xvfb để quản lý profile trình duyệt BotZVN.

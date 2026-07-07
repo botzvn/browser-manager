@@ -13,6 +13,7 @@
     "noProfiles": "No profiles found.",
     "entriesInAll": "entries in all",
     "delete": "Delete",
+    "cancel": "Cancel",
     "page": "/ page",
     "searchPlaceholder": "Search profiles...",
     "bulkImport": "Bulk import",
@@ -24,13 +25,27 @@
     "export": "Export",
     "modify": "Modify",
     "confirmDeleteSelected": "Delete selected profiles?",
+    "confirmDeleteTitle": "Move to Trash",
+    "confirmDeleteDesc": "Are you sure you want to move the selected profiles to the trash?",
     "jsonArrayError": "JSON must be an array",
     "edit": "Edit Profile",
     "duplicate": "Duplicate Profile",
     "confirmMoveToTrash": "Move profile \"{{name}}\" to trash?",
-    "copyCdp": "Copy CDP",
+    "copyCdp": "Copy CDP URL",
+    "cdpCopied": "Copied!",
     "openNovnc": "Open noVNC view",
-    "notConfigured": "Not configured"
+    "notConfigured": "Not configured",
+    "bulkStartFailed": "Failed to start profiles: "
+  },
+  "filter": {
+    "label": "Filter",
+    "reset": "Reset",
+    "status": "Status",
+    "running": "Running",
+    "stopped": "Stopped",
+    "os": "Operating System",
+    "proxy": "Proxy Type",
+    "noProxy": "No Proxy"
   },
   "editor": {
     "tabs": {
@@ -109,7 +124,7 @@
       "auto": "Auto",
       "hardware": "Hardware",
       "mediaDevices": "Media Devices [Auto]",
-      "webglMetadata": "WebGL Metadata",
+      "webglMetadata": "WebGL",
       "spoofIP": "Enter spoofed IP (e.g. 95.216.194.207)",
       "languagePlaceholder": "e.g. en-US, en, vi-VN, vi",
       "displayLanguagePlaceholder": "e.g. en",
@@ -120,17 +135,61 @@
       "loadingGpu": "Loading GPU...",
       "selectGpu": "Select GPU...",
       "loading": "Loading...",
-      "upgradeForMoreGpus": "Switch to Docker Image Pro to unlock {{lockedCount}} more options ({{moreCount}} GPUs more)"
+      "upgradeForMoreGpus": "Upgrade to Pro to unlock more options",
+      "webglStatusLoading": "Loading online GPUs...",
+      "webglStatusGuestTitle": "Trial Mode",
+      "loginForMoreGpus": "Please log in to use this feature.",
+      "webglStatusErrorTitle": "WebGL Service Error",
+      "webglStatusError": "Failed to load additional GPU config, please check your connection to the server.",
+      "webglStatusFreeTitle": "Standard Edition",
+      "webglStatusFree": "Upgrade to PRO to unlock {{lockedCount}} more GPUs.",
+      "webglStatusPro": "Successfully loaded all GPUs (PRO).",
+      "webglStatusExhausted": "Loaded all {{totalCount}} GPUs."
     },
     "advanced": {
       "title": "Advanced",
+      "resourceSavingMode": "Resource Saving Mode",
+      "resourceSavingModeDescription": "Reduces Chromium frame rendering and background work to save CPU. The mode is applied the next time this profile starts.",
+      "resourceSavingModes": {
+        "off": "Off — No Limit",
+        "light": "Light — Light Saving (~8 FPS)",
+        "balanced": "Balanced — Balanced (~4 FPS)",
+        "maximum": "Maximum — Maximum Saving (~2 FPS)"
+      },
+      "renderingMode": "Rendering Mode",
+      "renderingModes": {
+        "inherit": "Inherit from Resource Saving Mode",
+        "off": "Off — Native smoothness (60+ FPS)",
+        "light": "Light — Light saving",
+        "balanced": "Balanced — Balanced",
+        "maximum": "Maximum — Maximum saving"
+      },
+      "renderingStrategy": "Rendering Strategy",
+      "renderingStrategies": {
+        "adaptive": "Adaptive (Smooth interactions)",
+        "fixedFrameRate": "Fixed Frame Rate (Legacy / Capped FPS)"
+      },
+      "memoryMode": "Memory Mode",
+      "memoryModes": {
+        "inherit": "Inherit from Resource Saving Mode",
+        "off": "Off — Default",
+        "light": "Light — Light saving",
+        "balanced": "Balanced — Balanced",
+        "maximum": "Maximum — Maximum saving"
+      },
+      "effectiveConfig": "Effective Configuration",
+      "effectiveRendering": "Rendering:",
+      "effectiveMemory": "Memory / RAM:",
+      "restartNotice": "Changes take effect after stopping and restarting the profile.",
       "startupParameters": "Startup Parameters",
       "startupArgsPlaceholder": "--flag-name or --key=value (Enter to add)",
       "chromiumFlags": "Chromium Flags:",
       "chromiumFlagsDesc1": "Add custom startup flags for the browser. For example:",
       "chromiumFlagsDesc2": "Each flag on one line or press",
       "chromiumFlagsDesc3": "to add.",
-      "securityWarning": "Some flags being used might reduce security or be detected by websites. Double-check before using."
+      "securityWarning": "Some flags being used might reduce security or be detected by websites. Double-check before using.",
+      "proFeatureTitle": "Advanced Features (PRO)",
+      "proFeatureLoginRequired": "Please log in to use these advanced configurations."
     },
     "overview": {
       "title": "Overview",
@@ -175,6 +234,48 @@
       "noExtensions": "No extensions available. Upload one from the Extensions page.",
       "title": "Chrome Extensions",
       "selected": "{{count}} selected"
+    }
+  },
+  "trash": {
+    "title": "Trash",
+    "description": "Deleted profiles are located here. You can restore or permanently delete them.",
+    "selected": "selected",
+    "restore": "Restore",
+    "forceDelete": "Permanently Delete",
+    "loading": "Loading...",
+    "empty": "Trash is empty",
+    "profileName": "Profile Name",
+    "os": "Operating System",
+    "actions": "Actions",
+    "confirmForceDelete": "Are you sure you want to permanently delete? This action CANNOT be undone!",
+    "restoreFailed": "Restore failed: ",
+    "deleteFailed": "Delete failed: "
+  },
+  "limit": {
+    "login": {
+      "title": "Login Required",
+      "descCreate": "Log in to unlock more profiles today.",
+      "descRun": "Log in to run more profiles concurrently today."
+    },
+    "upgrade": {
+      "titleCreate": "Upgrade to create more profiles",
+      "titleRun": "Upgrade to run more profiles",
+      "descCreate": "Current package has reached the limit. Upgrade to Pro to create unlimited profiles and unlock all features.",
+      "descRun": "Current package has reached the concurrent execution limit. Upgrade to Pro to run more profiles concurrently, or stop some running profiles."
+    },
+    "features": {
+      "unlimitedProfiles": "Unlimited profiles",
+      "highPerformance": "Higher performance",
+      "exclusivePro": "Advanced browser features",
+      "unlimitedConcurrent": "Unlimited concurrent runs",
+      "hardwareOptimization": "Hardware resource optimization",
+      "fullPro": "Advanced browser features"
+    },
+    "actions": {
+      "google": "Continue with Google",
+      "processing": "Processing...",
+      "later": "Maybe later",
+      "upgradeNow": "Upgrade Pro package now"
     }
   }
 }

@@ -16,5 +16,7 @@
   "checking": "Checking...",
   "dead": "DEAD",
   "live": "LIVE",
-  "delete": "Delete Proxy"
+  "delete": "Delete Proxy",
+  "editTitle": "Edit Proxy",
+  "edit": "Edit"
 }

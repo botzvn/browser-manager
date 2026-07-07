@@ -9,7 +9,9 @@
 @plugin "tailwindcss-animate";
 
 /* Prevent native web bounce/scroll to make UI feel like a desktop app */
-html, body, #root {
+html,
+body,
+#root {
   height: 100vh;
   width: 100vw;
   overflow: hidden;
@@ -19,27 +21,32 @@ html, body, #root {
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: hsl(195, 65%, 98%); /* f2fcfe */
+  --background: hsl(214, 65%, 98%); /* eef5fe */
   --foreground: hsl(200, 50%, 10%);
   --card: hsl(0, 0%, 100%);
   --card-foreground: hsl(200, 50%, 10%);
   --popover: hsl(0, 0%, 100%);
   --popover-foreground: hsl(200, 50%, 10%);
-  --primary: hsl(201, 76%, 47%); /* 1c92d2 */
-  --gradient-end: hsl(201deg 100% 92.62%);
+  --primary: hsl(214, 99%, 60%); /* 348dfe */
+  --gradient-end: hsl(214deg 100% 93%);
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(200, 20%, 90%);
-  --secondary-foreground: hsl(201, 76%, 30%);
+  --secondary-foreground: hsl(214, 99%, 60%);
   --muted: hsl(200, 20%, 96%);
   --muted-foreground: hsl(200, 10%, 40%);
-  --accent: hsl(200, 20%, 90%);
-  --accent-foreground: hsl(201, 76%, 30%);
+  --accent: hsl(214, 65%, 98%);
+  --accent-foreground: hsl(214, 99%, 60%);
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 100%);
   --border: hsl(200, 20%, 88%);
   --input: hsl(200, 20%, 88%);
-  --ring: hsl(201, 76%, 47%);
+  --ring: hsl(214, 59%, 69%);
   --radius: 0.5rem;
+  --input-shadow-border: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+  --input-shadow-focus: 0 4px 12px rgba(0, 0, 0, 0.05), inset 0 0 0 1px var(--color-ring);
+  --button-shadow-outline: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+  --brand-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(52, 141, 254, 0.16);
+  --dropdown-shadow: 0 12px 38px -4px rgba(0, 0, 0, 0.12), 0 4px 16px -2px rgba(0, 0, 0, 0.06);
 }
 
 .dark {
@@ -49,7 +56,8 @@ html, body, #root {
   --card-foreground: hsl(200, 10%, 90%);
   --popover: hsl(220, 30%, 12%);
   --popover-foreground: hsl(200, 10%, 90%);
-  --primary: hsl(201, 76%, 47%);
+  --primary: hsl(214, 99%, 60%);
+  --gradient-end: hsl(214, 30%, 15%);
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(220, 20%, 20%);
   --secondary-foreground: hsl(200, 10%, 90%);
@@ -61,10 +69,43 @@ html, body, #root {
   --destructive-foreground: hsl(0, 0%, 100%);
   --border: hsl(220, 20%, 20%);
   --input: hsl(220, 20%, 20%);
-  --ring: hsl(201, 76%, 47%);
+  --ring: hsl(214, 99%, 60%);
+  --input-shadow-border: 0 1px 2px rgba(0, 0, 0, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --button-shadow-outline: inset 0 0 0 1px var(--border);
+  --brand-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --dropdown-shadow: 0 12px 38px -4px rgba(0, 0, 0, 0.35), 0 4px 16px -2px rgba(0, 0, 0, 0.25);
+}
+
+.workspace-switcher-dropdown {
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.06),
+    0 1px 8px rgba(0, 0, 0, 0.03) !important;
+}
+
+.dark .workspace-switcher-dropdown {
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+
+@utility shadow-border {
+  box-shadow: var(--input-shadow-border);
+}
+@utility shadow-border-focus {
+  box-shadow: var(--input-shadow-focus);
+}
+@utility shadow-outline {
+  box-shadow: var(--button-shadow-outline);
+}
+@utility shadow-brand-icon {
+  box-shadow: var(--brand-icon-shadow);
+}
+@utility shadow-dropdown {
+  box-shadow: var(--dropdown-shadow);
 }
 
 @theme inline {
+  --font-sans: "Plus Jakarta Sans", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

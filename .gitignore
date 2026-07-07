@@ -38,3 +38,8 @@ npm-debug.log*
 .vscode/
 *.swp
 *.swo
+.botzvn-backend-core-pkg-hash
+
+# Downloaded separately from the BotZVN browser release.
+browser/*
+!browser/.gitkeep

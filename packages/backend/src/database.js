@@ -2,6 +2,7 @@ import path from "node:path";
 import knex from "knex";
 import { config } from "./config.js";
 import { ensureDir, pathExists, readJson, writeJsonAtomic } from "./utils/fs.js";
+import { camelizeDatabaseResponse } from "./db/database-case.js";
 
 const SETUP_VERSION = 1;
 
@@ -78,14 +79,19 @@ export class DatabaseManager {
   }
 
   knexConfig(setup) {
+    const caseHooks = {
+      postProcessResponse: camelizeDatabaseResponse,
+    };
     if (setup.client === "postgres") {
       return {
+        ...caseHooks,
         client: "pg",
         connection: setup.connection,
         pool: { min: 0, max: 10 },
       };
     }
     return {
+      ...caseHooks,
       client: "better-sqlite3",
       connection: { filename: setup.filename },
       useNullAsDefault: true,
@@ -153,8 +159,8 @@ export class DatabaseManager {
 
   async migrate() {
     await this.db.migrate.latest({
-      directory: new URL('./db/migrations', import.meta.url).pathname,
-      tableName: 'knex_migrations',
+      directory: new URL("./db/migrations", import.meta.url).pathname,
+      tableName: "knex_migrations",
     });
   }
 

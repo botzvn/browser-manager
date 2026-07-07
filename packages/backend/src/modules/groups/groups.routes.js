@@ -10,7 +10,7 @@ router.get(
     const groups = await groupsRepository.list();
     const uncategorized = await groupsRepository.getUncategorizedCount();
     res.json({ groups, uncategorized });
-  })
+  }),
 );
 
 router.post(
@@ -21,7 +21,7 @@ router.post(
     }
     const group = await groupsRepository.create(req.body);
     res.status(201).json(group);
-  })
+  }),
 );
 
 router.put(
@@ -32,7 +32,7 @@ router.put(
       return res.status(404).json({ error: "Group not found" });
     }
     res.json({ success: true });
-  })
+  }),
 );
 
 router.delete(
@@ -43,7 +43,7 @@ router.delete(
       return res.status(404).json({ error: "Group not found" });
     }
     res.json({ success: true });
-  })
+  }),
 );
 
 export default router;

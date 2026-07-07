@@ -25,12 +25,6 @@ export const UA_PROFILES = [
         unmaskedRenderer: "ANGLE (ATI Technologies Inc., AMD Radeon Pro 5500M OpenGL Engine, OpenGL 4.1)",
       },
     ],
-    webgl2_config: {
-      MAX_VERTEX_UNIFORM_BLOCKS: [12, 14],
-      MAX_FRAGMENT_UNIFORM_BLOCKS: [12, 14],
-      MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS: [212992, 262144],
-      MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS: [212992, 262144],
-    },
   },
   {
     os: "mac_apple_silicon",
@@ -57,19 +51,7 @@ export const UA_PROFILES = [
         unmaskedVendor: "Google Inc. (Apple)",
         unmaskedRenderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
       },
-      {
-        vendor: "WebKit",
-        renderer: "WebKit WebGL",
-        unmaskedVendor: "Google Inc. (Apple)",
-        unmaskedRenderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-      },
     ],
-    webgl2_config: {
-      MAX_VERTEX_UNIFORM_BLOCKS: [14, 16],
-      MAX_FRAGMENT_UNIFORM_BLOCKS: [14, 16],
-      MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS: [458752, 524288],
-      MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS: [458752, 524288],
-    },
   },
   {
     os: "windows",
@@ -88,25 +70,7 @@ export const UA_PROFILES = [
         vendor: "WebKit",
         renderer: "WebKit WebGL",
         unmaskedVendor: "Google Inc. (NVIDIA)",
-        unmaskedRenderer: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      },
-      {
-        vendor: "WebKit",
-        renderer: "WebKit WebGL",
-        unmaskedVendor: "Google Inc. (AMD)",
-        unmaskedRenderer: "ANGLE (AMD, AMD Radeon RX 7900 XT Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      },
-      {
-        vendor: "WebKit",
-        renderer: "WebKit WebGL",
-        unmaskedVendor: "Google Inc. (NVIDIA)",
         unmaskedRenderer: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      },
-      {
-        vendor: "WebKit",
-        renderer: "WebKit WebGL",
-        unmaskedVendor: "Google Inc. (NVIDIA)",
-        unmaskedRenderer: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Direct3D11 vs_5_0 ps_5_0, D3D11)",
       },
       {
         vendor: "WebKit",
@@ -114,19 +78,7 @@ export const UA_PROFILES = [
         unmaskedVendor: "Google Inc. (Intel)",
         unmaskedRenderer: "ANGLE (Intel, Intel(R) UHD Graphics 630 Direct3D11 vs_5_0 ps_5_0, D3D11)",
       },
-      {
-        vendor: "WebKit",
-        renderer: "WebKit WebGL",
-        unmaskedVendor: "Google Inc. (AMD)",
-        unmaskedRenderer: "ANGLE (AMD, AMD Radeon RX 580 Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      },
     ],
-    webgl2_config: {
-      MAX_VERTEX_UNIFORM_BLOCKS: [14, 16],
-      MAX_FRAGMENT_UNIFORM_BLOCKS: [14, 16],
-      MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS: [212992, 917504],
-      MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS: [212992, 917504],
-    },
   },
   {
     os: "linux",
@@ -153,19 +105,7 @@ export const UA_PROFILES = [
         unmaskedVendor: "Google Inc. (Intel)",
         unmaskedRenderer: "ANGLE (Intel, Vulkan 1.3.255 (Intel(R) UHD Graphics 620 (KBL GT2)), GLSL 4.60)",
       },
-      {
-        vendor: "WebKit",
-        renderer: "WebKit WebGL",
-        unmaskedVendor: "Google Inc. (SwiftShader)",
-        unmaskedRenderer: "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), GLSL 4.60)",
-      },
     ],
-    webgl2_config: {
-      MAX_VERTEX_UNIFORM_BLOCKS: [12, 14, 16],
-      MAX_FRAGMENT_UNIFORM_BLOCKS: [12, 14, 16],
-      MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS: [212992, 917504],
-      MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS: [212992, 917504],
-    },
   },
 ];
 
@@ -177,7 +117,8 @@ export const CHROME_VERSIONS = [
   ["144", "144.0.7512.54"],
   ["145", "145.0.7632.119"],
   ["146", "146.0.7680.154"],
-  ["149", "149.0.7827.53"],
+  ["148", "148.0.7778.215"],
+  ["149", "149.0.7827.200"],
 ];
 
 export const MAC_M1_CORES = [8];

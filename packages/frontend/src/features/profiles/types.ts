@@ -17,9 +17,14 @@ export interface ProfileData {
   fingerprint: Record<string, unknown>;
   cookies: unknown[];
   startup_args?: string[];
+  resource_saving_mode?: ResourceSavingMode;
+  performance_mode?: ResourceSavingMode;
+  rendering_mode?: RenderingMode;
+  rendering_strategy?: RenderingStrategy;
+  memory_mode?: MemoryMode;
   notes: string;
   tags: string;
-  status: 'running' | 'stopped';
+  status: "running" | "stopped";
   wsEndpoint?: string;
   updated_at: string;
   user_agent?: string;
@@ -72,16 +77,27 @@ export interface CreateProfilePayload {
   fingerprint?: Record<string, unknown>;
   cookies?: unknown[];
   startup_args?: string[];
+  resource_saving_mode?: ResourceSavingMode;
+  performance_mode?: ResourceSavingMode;
+  rendering_mode?: RenderingMode;
+  rendering_strategy?: RenderingStrategy;
+  memory_mode?: MemoryMode;
   notes?: string;
   tags?: string;
   user_agent?: string;
   group_id?: string;
   device_memory?: number;
   hardware_concurrency?: number;
-  fingerprint_options?: Omit<FingerprintOptions, 'custom_language' | 'display_language' | 'custom_display_language' | 'resolution' | 'custom_resolution' | 'fonts' | 'custom_fonts'>;
+  fingerprint_options?: Omit<FingerprintOptions, "custom_language" | "display_language" | "custom_display_language" | "resolution" | "custom_resolution" | "fonts" | "custom_fonts">;
 }
 
-export type ProfileForm = Omit<CreateProfilePayload, 'fingerprint_options'> & {
+export type ResourceSavingMode = "off" | "light" | "balanced" | "maximum";
+export type PerformanceMode = ResourceSavingMode;
+export type RenderingMode = "inherit" | "off" | "light" | "balanced" | "maximum";
+export type RenderingStrategy = "adaptive" | "fixed-frame-rate";
+export type MemoryMode = "inherit" | "off" | "light" | "balanced" | "maximum";
+
+export type ProfileForm = Omit<CreateProfilePayload, "fingerprint_options"> & {
   ua_os?: string;
   ua_version?: string;
   ua_full_version?: string;
@@ -109,11 +125,11 @@ export type WebglOption = {
   unmaskedVendor: string;
   unmaskedRenderer: string;
   label?: string;
-  tier?: 'free' | 'vip' | 'premium';
+  tier?: string;
 };
 
 export type WebglOptionsResponse = {
-  tier: 'free' | 'vip' | 'premium';
+  tier: string;
   platform?: string;
   options: WebglOption[];
   lockedCount?: number;

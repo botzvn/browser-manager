@@ -1,4 +1,4 @@
-import { nanoid } from "nanoid";
+import crypto from "node:crypto";
 
 export class ProxiesRepository {
   constructor(databaseManager) {
@@ -9,19 +9,22 @@ export class ProxiesRepository {
     return this._databaseManager.db;
   }
 
-  async list() {
-    const rows = await this.db("proxies").orderBy("created_at", "desc");
+  async list(options = {}) {
+    const query = this.db("proxies").where({ is_deleted: 0 }).orderBy("created_at", "desc");
+    const rows = await query;
     return rows.map((row) => this.mapRow(row));
   }
 
   async get(id) {
-    const row = await this.db("proxies").where({ id }).first();
+    const query = this.db("proxies").where({ id, is_deleted: 0 });
+    const row = await query.first();
     return row ? this.mapRow(row) : null;
   }
 
   async getByIds(ids) {
     if (!ids || ids.length === 0) return [];
-    const rows = await this.db("proxies").whereIn("id", ids);
+    const query = this.db("proxies").whereIn("id", ids).where({ is_deleted: 0 });
+    const rows = await query;
     return rows.map((row) => this.mapRow(row));
   }
 
@@ -30,7 +33,7 @@ export class ProxiesRepository {
     const inserted = [];
 
     for (const p of proxies) {
-      const id = `proxy_${nanoid(10)}`;
+      const id = p.id || crypto.randomUUID();
       const row = {
         id,
         name: p.name || `${p.host}:${p.port}`,
@@ -40,13 +43,26 @@ export class ProxiesRepository {
         username: p.username || null,
         password: p.password || null,
         status: p.status || "ACTIVE",
-        country_code: p.country_code || null,
+        country_code: p.countryCode || null,
         latency: p.latency !== undefined ? p.latency : null,
+        is_deleted: 0,
+        cloud_synced: 0,
         created_at: now,
         updated_at: now,
       };
       await this.db("proxies").insert(row);
-      inserted.push(this.mapRow(row));
+      inserted.push(
+        this.mapRow({
+          ...p,
+          id,
+          name: row.name,
+          type: row.type,
+          port: row.port,
+          status: row.status,
+          countryCode: p.countryCode || null,
+          createdAt: now,
+        }),
+      );
     }
 
     return inserted;
@@ -61,15 +77,17 @@ export class ProxiesRepository {
     if (patch.username !== undefined) update.username = patch.username || null;
     if (patch.password !== undefined) update.password = patch.password || null;
     if (patch.status !== undefined) update.status = patch.status;
-    if (patch.country_code !== undefined) update.country_code = patch.country_code || null;
+    if (patch.countryCode !== undefined) update.country_code = patch.countryCode || null;
     if (patch.latency !== undefined) update.latency = patch.latency !== null ? Number(patch.latency) : null;
 
-    const changes = await this.db("proxies").where({ id }).update(update);
+    const query = this.db("proxies").where({ id, is_deleted: 0 });
+    const changes = await query.update(update);
     return changes > 0;
   }
 
   async delete(id) {
-    const changes = await this.db("proxies").where({ id }).delete();
+    const query = this.db("proxies").where({ id, is_deleted: 0 });
+    const changes = await query.update({ is_deleted: 1, updated_at: new Date().toISOString() });
     return changes > 0;
   }
 
@@ -83,9 +101,9 @@ export class ProxiesRepository {
       username: row.username || undefined,
       password: row.password || undefined,
       status: row.status,
-      country_code: row.country_code || undefined,
+      countryCode: row.countryCode || undefined,
       latency: row.latency !== null && row.latency !== undefined ? Number(row.latency) : undefined,
-      created_at: row.created_at,
+      createdAt: row.createdAt,
     };
   }
 }

@@ -1,52 +1,7 @@
 import WebSocket, { WebSocketServer } from "ws";
+import { logger as getLogger } from "../utils/logger.js";
 
-export function createCdpRouter(app, runtimeManager) {
-  app.get("/api/profiles/:id/cdp", (req, res) => {
-    const runtime = runtimeManager.get(req.params.id);
-    if (!runtime) return res.status(404).json({ error: "Profile is not running" });
-    return res.json({
-      cdpUrl: `/api/profiles/${req.params.id}/cdp`,
-      usage: `playwright.chromium.connectOverCDP('${req.protocol}://${req.get("host")}/api/profiles/${req.params.id}/cdp')`,
-    });
-  });
-
-  app.get("/api/profiles/:id/cdp/json/version", async (req, res, next) => {
-    try {
-      const data = await fetchCdpJson(runtimeManager, req.params.id, "/json/version");
-      const wsUrl = new URL(data.webSocketDebuggerUrl);
-      data.webSocketDebuggerUrl = `${req.protocol === "https" ? "wss" : "ws"}://${req.get("host")}/api/profiles/${req.params.id}/cdp${wsUrl.pathname}`;
-      res.json(data);
-    } catch (error) {
-      next(error);
-    }
-  });
-
-  app.get(["/api/profiles/:id/cdp/json", "/api/profiles/:id/cdp/json/list"], async (req, res, next) => {
-    try {
-      const data = await fetchCdpJson(runtimeManager, req.params.id, "/json/list");
-      for (const entry of data) {
-        if (!entry.webSocketDebuggerUrl) continue;
-        const wsUrl = new URL(entry.webSocketDebuggerUrl);
-        entry.webSocketDebuggerUrl = `${req.protocol === "https" ? "wss" : "ws"}://${req.get("host")}/api/profiles/${req.params.id}/cdp${wsUrl.pathname}`;
-      }
-      res.json(data);
-    } catch (error) {
-      next(error);
-    }
-  });
-}
-
-async function fetchCdpJson(runtimeManager, profileId, path) {
-  const runtime = runtimeManager.get(profileId);
-  if (!runtime) {
-    const error = new Error("Profile is not running");
-    error.statusCode = 404;
-    throw error;
-  }
-  const res = await fetch(`http://127.0.0.1:${runtime.cdpPort}${path}`);
-  if (!res.ok) throw new Error(`CDP returned HTTP ${res.status}`);
-  return res.json();
-}
+const logger = getLogger("core");
 
 export class CdpWsBridge {
   constructor(runtimeManager) {
@@ -59,7 +14,7 @@ export class CdpWsBridge {
 
   handleUpgrade(request, socket, head) {
     const url = new URL(request.url, "http://localhost");
-    const match = url.pathname.match(/^\/api\/profiles\/([^/]+)\/cdp(\/devtools\/.+)$/);
+    const match = url.pathname.match(/^\/api\/v1\/profiles\/([^/]+)\/cdp(\/devtools\/.+)$/);
     if (!match) return false;
     const profileId = decodeURIComponent(match[1]);
     const runtime = this.runtimeManager.get(profileId);
@@ -68,7 +23,7 @@ export class CdpWsBridge {
       socket.destroy();
       return true;
     }
-    const targetUrl = `ws://127.0.0.1:${runtime.cdpPort}${match[2]}`;
+    const targetUrl = `ws://127.0.0.1:${runtime.cdpPort}${match[2]}${url.search}`;
     this.wss.handleUpgrade(request, socket, head, (ws) => {
       this.wss.emit("connection", ws, request, targetUrl);
     });
@@ -79,9 +34,9 @@ export class CdpWsBridge {
     const targetWs = new WebSocket(targetUrl);
     targetWs.binaryType = "arraybuffer";
     const queue = [];
-    
+
     targetWs.onopen = () => {
-      console.log(`[CDP] targetWs open, queue size: ${queue.length}`);
+      logger.info(`[CDP] targetWs open, queue size: ${queue.length}`);
       while (queue.length > 0) {
         const item = queue.shift();
         targetWs.send(item.data, { binary: item.isBinary });
@@ -93,11 +48,11 @@ export class CdpWsBridge {
       }
     };
     targetWs.onerror = (err) => {
-      console.error(`[CDP] targetWs error:`, err.message);
+      logger.error(`[CDP] targetWs error:`, err.message);
       if (clientWs.readyState === WebSocket.OPEN) clientWs.close(1011, "CDP target error");
     };
     targetWs.onclose = () => {
-      console.log(`[CDP] targetWs closed`);
+      logger.info(`[CDP] targetWs closed`);
       if (clientWs.readyState === WebSocket.OPEN) clientWs.close();
     };
     clientWs.on("message", (data, isBinary) => {
@@ -108,11 +63,11 @@ export class CdpWsBridge {
       }
     });
     clientWs.on("close", () => {
-      console.log(`[CDP] clientWs closed`);
+      logger.info(`[CDP] clientWs closed`);
       targetWs.close();
     });
     clientWs.on("error", (err) => {
-      console.error(`[CDP] clientWs error:`, err);
+      logger.error(`[CDP] clientWs error:`, err);
       targetWs.close();
     });
   }

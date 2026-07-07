@@ -19,12 +19,26 @@
   "typeLabels": {
     "ALL": "Tất cả",
     "PERSONAL": "Cá nhân",
-    "SYSTEM": "Hệ thống"
+    "SYSTEM": "Hệ thống",
+    "TEAM": "Nhóm"
   },
   "deleteConfirm": "Bạn có chắc muốn xóa tiện ích \"{{name}}\"? Hành động này không thể hoàn tác.",
   "status": {
     "active": "Hoạt động",
     "disabled": "Đã tắt"
   },
-  "sourceLocal": "Cục bộ"
+  "sourceLocal": "Cục bộ",
+  "deleteFailed": "Xóa thất bại: ",
+  "toggleFailed": "Bật/tắt thất bại: ",
+  "profileEditor": {
+    "extensions": {
+      "loading": "Đang tải tiện ích...",
+      "loadError": "Không thể tải danh sách tiện ích.",
+      "noExtensions": "Không có tiện ích nào khả dụng. Hãy tải lên từ trang Tiện ích.",
+      "title": "Tiện ích mở rộng Chrome",
+      "selected_zero": "chưa chọn tiện ích nào",
+      "selected_one": "đã chọn 1",
+      "selected_other": "đã chọn {{count}}"
+    }
+  }
 }

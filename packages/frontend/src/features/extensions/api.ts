@@ -1,8 +1,5 @@
-import { API_BASE,request } from "@/lib/request";
+import { API_BASE, request } from "@/lib/request";
 
-// ============================================
-// Extensions API
-// ============================================
 export type ExtensionType = "SYSTEM" | "PERSONAL" | "TEAM";
 export type SourceType = "FILE" | "CHROME_STORE";
 
@@ -17,7 +14,7 @@ export interface ExtensionData {
   extension_path: string | null;
   store_url: string | null;
   download_url: string | null;
-  icon_path: string | null;
+  icon_url: string | null;
   original_filename: string | null;
   is_active: boolean;
   is_pinned?: boolean;
@@ -46,7 +43,7 @@ export async function uploadCustomExtension(file: File, name?: string, extension
   return request<ExtensionData>("/extensions/upload-custom", {
     method: "POST",
     body: formData as any, // omit Content-Type header so browser sets multipart boundary
-    headers: {} // Need to ensure request utility allows overriding headers, or we just pass a custom options object
+    headers: {}, // Need to ensure request utility allows overriding headers, or we just pass a custom options object
   });
 }
 

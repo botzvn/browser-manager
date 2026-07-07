@@ -1,32 +1,34 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-export type CanvasMode = "hand" | "select"
+export type CanvasMode = "hand" | "select";
 
 interface UIState {
   // Sidebar / Theme
-  isSidebarExpanded: boolean
-  toggleSidebar: () => void
-  isDarkMode: boolean
-  toggleDarkMode: () => void
+  isSidebarExpanded: boolean;
+  toggleSidebar: () => void;
+  isMobileSidebarOpen: boolean;
+  toggleMobileSidebar: () => void;
+  isDarkMode: boolean;
+  toggleDarkMode: () => void;
 
   // Automation layout UI
-  showLogsPanel: boolean
-  showVariablesPanel: boolean
-  showVariablesDialog: boolean
-  toggleLogsPanel: () => void
-  toggleVariablesPanel: () => void
-  toggleVariablesDialog: () => void
+  showLogsPanel: boolean;
+  showVariablesPanel: boolean;
+  showVariablesDialog: boolean;
+  toggleLogsPanel: () => void;
+  toggleVariablesPanel: () => void;
+  toggleVariablesDialog: () => void;
 
   // Canvas interaction mode
-  canvasMode: CanvasMode
-  setCanvasMode: (mode: CanvasMode) => void
+  canvasMode: CanvasMode;
+  setCanvasMode: (mode: CanvasMode) => void;
 
   // Page Header
-  pageTitle: string
-  setPageTitle: (title: string) => void
-  breadcrumbs: { label: string; path?: string; onClick?: () => void }[]
-  setBreadcrumbs: (breadcrumbs: { label: string; path?: string; onClick?: () => void }[]) => void
+  pageTitle: string;
+  setPageTitle: (title: string) => void;
+  breadcrumbs: { label: string; path?: string; onClick?: () => void }[];
+  setBreadcrumbs: (breadcrumbs: { label: string; path?: string; onClick?: () => void }[]) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -35,17 +37,19 @@ export const useUIStore = create<UIState>()(
       // Sidebar / Theme
       isSidebarExpanded: true,
       toggleSidebar: () => set((state) => ({ isSidebarExpanded: !state.isSidebarExpanded })),
+      isMobileSidebarOpen: false,
+      toggleMobileSidebar: () => set((state) => ({ isMobileSidebarOpen: !state.isMobileSidebarOpen })),
       isDarkMode: false,
       toggleDarkMode: () => {
         set((state) => {
-          const newMode = !state.isDarkMode
+          const newMode = !state.isDarkMode;
           if (newMode) {
-            document.documentElement.classList.add('dark')
+            document.documentElement.classList.add("dark");
           } else {
-            document.documentElement.classList.remove('dark')
+            document.documentElement.classList.remove("dark");
           }
-          return { isDarkMode: newMode }
-        })
+          return { isDarkMode: newMode };
+        });
       },
 
       // Automation layout UI
@@ -61,17 +65,17 @@ export const useUIStore = create<UIState>()(
       setCanvasMode: (mode) => set({ canvasMode: mode }),
 
       // Page Header
-      pageTitle: '',
+      pageTitle: "",
       setPageTitle: (title: string) => set({ pageTitle: title, breadcrumbs: [] }),
       breadcrumbs: [],
-      setBreadcrumbs: (breadcrumbs) => set({ breadcrumbs, pageTitle: '' }),
+      setBreadcrumbs: (breadcrumbs) => set({ breadcrumbs, pageTitle: "" }),
     }),
     {
-      name: 'botzvn-ui-storage', // unique name for localStorage keys
+      name: "botzvn-ui-storage", // unique name for localStorage keys
       partialize: (state) => ({
         isSidebarExpanded: state.isSidebarExpanded,
         isDarkMode: state.isDarkMode,
       }), // only persist theme and sidebar
-    }
-  )
-)
+    },
+  ),
+);
