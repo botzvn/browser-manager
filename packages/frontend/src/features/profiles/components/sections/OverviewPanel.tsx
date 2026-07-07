@@ -85,8 +85,8 @@ export function OverviewPanel({ form, cookieText, isEditing, handleNewFingerprin
           value={
             (form.startup_args as string[] | undefined)?.length
               ? t("editor.overview.flagsCount", "{{count}} flag(s)", {
-                count: (form.startup_args as string[]).length,
-              })
+                  count: (form.startup_args as string[]).length,
+                })
               : t("editor.fingerprint.default", "Mặc định")
           }
         />

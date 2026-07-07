@@ -82,8 +82,9 @@ export function ProfileExtensionsPicker({ profileId, onChange }: ProfileExtensio
               type="button"
               key={ext.id}
               onClick={() => toggle(ext.id)}
-              className={`flex w-full cursor-pointer items-start gap-2 rounded-lg p-2 transition-colors ${isSelected ? "bg-primary/5 dark:bg-primary/10 border-primary/20 dark:border-primary/30 border" : "border border-transparent hover:bg-slate-50 dark:hover:bg-slate-700/50"
-                }`}
+              className={`flex w-full cursor-pointer items-start gap-2 rounded-lg p-2 transition-colors ${
+                isSelected ? "bg-primary/5 dark:bg-primary/10 border-primary/20 dark:border-primary/30 border" : "border border-transparent hover:bg-slate-50 dark:hover:bg-slate-700/50"
+              }`}
             >
               {/* Icon */}
               {ext.icon_url ? (
@@ -109,8 +110,9 @@ export function ProfileExtensionsPicker({ profileId, onChange }: ProfileExtensio
 
               {/* Checkbox */}
               <div
-                className={`flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-lg transition-colors ${isSelected ? "bg-primary text-primary-foreground" : "my-px border border-slate-300 dark:border-slate-600"
-                  }`}
+                className={`flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-lg transition-colors ${
+                  isSelected ? "bg-primary text-primary-foreground" : "my-px border border-slate-300 dark:border-slate-600"
+                }`}
               >
                 {isSelected && <Check className="h-3 w-3" />}
               </div>

@@ -129,10 +129,11 @@ export function ExtensionsPage() {
                 key={f.value}
                 disabled={isRefreshing}
                 onClick={() => setTypeFilter(f.value)}
-                className={`flex h-7 cursor-pointer items-center rounded-lg px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed ${typeFilter === f.value
+                className={`flex h-7 cursor-pointer items-center rounded-lg px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed ${
+                  typeFilter === f.value
                     ? "dark:bg-primary/20 dark:text-primary bg-[#f0f6ff] text-[#2b4c7e] hover:bg-[#f0f6ff] hover:text-[#2b4c7e]"
                     : "hover:text-primary text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700/60"
-                  }`}
+                }`}
               >
                 <f.icon className={`mr-1.5 h-3.5 w-3.5 ${typeFilter === f.value ? "dark:text-primary text-[#2b4c7e]" : "group-hover:text-primary text-slate-400"}`} />
                 {f.label}
@@ -253,8 +254,9 @@ export function ExtensionsPage() {
                     <TableCell>
                       <span
                         onClick={() => handleToggle(ext.id)}
-                        className={`-ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 ${ext.is_active ? "text-emerald-500" : "text-slate-400"
-                          }`}
+                        className={`-ml-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 ${
+                          ext.is_active ? "text-emerald-500" : "text-slate-400"
+                        }`}
                       >
                         {ext.is_active ? <ToggleRight className="h-5 w-5" /> : <ToggleLeft className="h-5 w-5" />}
                         {ext.is_active ? t("status.active") : t("status.disabled")}

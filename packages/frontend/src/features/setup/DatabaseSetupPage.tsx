@@ -243,8 +243,9 @@ function SetupOption({ active, icon: Icon, title, description, onClick }: { acti
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-lg border p-4 text-left transition-colors ${active ? "border-primary bg-primary/10 text-primary" : "hover:border-primary/50 border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-        }`}
+      className={`rounded-lg border p-4 text-left transition-colors ${
+        active ? "border-primary bg-primary/10 text-primary" : "hover:border-primary/50 border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+      }`}
     >
       <Icon className="mb-3 h-5 w-5" />
       <div className="font-semibold">{title}</div>

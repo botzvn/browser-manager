@@ -241,13 +241,13 @@ export function ProfilesPage() {
               selectedGroupIds.length === 0 || selectedGroupIds.includes("all")
                 ? [{ value: "all", label: t("list.all", "All"), color: "#348dfe" }]
                 : selectedGroupIds.map((gid) => {
-                  const g = groups.find((group) => group.id === gid);
-                  return {
-                    value: gid,
-                    label: gid === "uncategorized" ? t("editor.general.uncategorized", "Uncategorized") : g?.name || gid,
-                    color: gid === "uncategorized" ? "#64748b" : g?.color || "#64748b",
-                  };
-                })
+                    const g = groups.find((group) => group.id === gid);
+                    return {
+                      value: gid,
+                      label: gid === "uncategorized" ? t("editor.general.uncategorized", "Uncategorized") : g?.name || gid,
+                      color: gid === "uncategorized" ? "#64748b" : g?.color || "#64748b",
+                    };
+                  })
             }
             onChange={handleGroupChange}
             options={[

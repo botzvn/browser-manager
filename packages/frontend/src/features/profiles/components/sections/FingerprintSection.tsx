@@ -91,11 +91,11 @@ export function FingerprintSection({ form, setForm, proxyCheck, webglOptions, se
                             {registry.renderSlot("fingerprint.webgl-status-footer", {
                               webglOptions,
                             }) ?? (
-                                <div className="text-primary flex items-center gap-1.5">
-                                  <CheckCircle className="text-primary h-3 w-3" />
-                                  <span className="font-medium">{t("editor.fingerprint.webglStatusExhausted", "Đã tải toàn bộ {{totalCount}} GPU.", { totalCount: webglOptions.totalCount })}</span>
-                                </div>
-                              )}
+                              <div className="text-primary flex items-center gap-1.5">
+                                <CheckCircle className="text-primary h-3 w-3" />
+                                <span className="font-medium">{t("editor.fingerprint.webglStatusExhausted", "Đã tải toàn bộ {{totalCount}} GPU.", { totalCount: webglOptions.totalCount })}</span>
+                              </div>
+                            )}
                           </>
                         )}
                       </div>

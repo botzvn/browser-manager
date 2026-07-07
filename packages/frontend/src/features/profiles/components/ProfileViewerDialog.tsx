@@ -64,10 +64,10 @@ export function ProfileViewerDialog({ profile, onClose }: { profile: ProfileData
       if (rfbRef.current) {
         try {
           rfbRef.current.disconnect();
-        } catch { }
+        } catch {}
         rfbRef.current = null;
       }
-      stopProfileViewer(currentProfile.id).catch(() => { });
+      stopProfileViewer(currentProfile.id).catch(() => {});
     };
   }, [profile]);
 

@@ -207,8 +207,9 @@ export function UploadExtensionDialog({ onClose, onSuccess }: UploadExtensionDia
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Extension File (.zip or .crx)</label>
                 <div
-                  className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-colors ${isDragging ? "border-primary bg-primary/5" : "border-slate-300 bg-slate-50 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/50 dark:hover:bg-slate-800"
-                    }`}
+                  className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-colors ${
+                    isDragging ? "border-primary bg-primary/5" : "border-slate-300 bg-slate-50 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/50 dark:hover:bg-slate-800"
+                  }`}
                 >
                   <Input type="file" accept=".zip,.crx" onChange={(e) => handleFileSelect(e.target.files?.[0])} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
                   <div className="pointer-events-none flex flex-col items-center justify-center space-y-2">

@@ -85,10 +85,11 @@ export function CookieSection({
                 domain: d,
               })}
               onClick={() => setSelectedCopyDomain(selectedCopyDomain === d ? null : d)}
-              className={`rounded-full px-2.5 py-1 font-mono text-xs transition-all ${selectedCopyDomain === d
+              className={`rounded-full px-2.5 py-1 font-mono text-xs transition-all ${
+                selectedCopyDomain === d
                   ? "bg-primary/15 text-primary border-primary/30 border shadow-sm"
                   : "hover:bg-primary/10 hover:text-primary border border-transparent bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-                }`}
+              }`}
             >
               {d}
             </button>
@@ -142,8 +143,9 @@ export function CookieSection({
         <div className="space-y-3">
           <div className="relative">
             <textarea
-              className={`shadow-border flex min-h-[200px] w-full resize-y rounded-lg bg-white p-3 pr-16 font-mono text-sm text-slate-600 transition-shadow placeholder:font-sans focus:outline-none dark:bg-slate-800 dark:text-slate-300 ${cookieValidationError ? "shadow-[0_4px_12px_rgba(239,68,68,0.08),inset_0_0_0_1.5px_rgb(239,68,68)]" : "focus:shadow-border-focus"
-                }`}
+              className={`shadow-border flex min-h-[200px] w-full resize-y rounded-lg bg-white p-3 pr-16 font-mono text-sm text-slate-600 transition-shadow placeholder:font-sans focus:outline-none dark:bg-slate-800 dark:text-slate-300 ${
+                cookieValidationError ? "shadow-[0_4px_12px_rgba(239,68,68,0.08),inset_0_0_0_1.5px_rgb(239,68,68)]" : "focus:shadow-border-focus"
+              }`}
               value={cookieText}
               onChange={(e) => {
                 setCookieText(e.target.value);

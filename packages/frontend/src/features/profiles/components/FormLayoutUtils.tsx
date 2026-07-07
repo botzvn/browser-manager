@@ -7,8 +7,9 @@ export function TabButton({ children, active, onClick }: { children: React.React
     <Button
       variant="ghost"
       onClick={onClick}
-      className={`-mb-px rounded-none border-0 border-b-2 px-2 py-2 text-sm font-semibold transition-colors hover:bg-transparent ${active ? "text-primary border-primary" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-        }`}
+      className={`-mb-px rounded-none border-0 border-b-2 px-2 py-2 text-sm font-semibold transition-colors hover:bg-transparent ${
+        active ? "text-primary border-primary" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+      }`}
     >
       {children}
     </Button>
@@ -36,10 +37,11 @@ export function SegmentedControl({ options, active, onChange }: { options: (stri
             size="sm"
             key={val}
             onClick={() => onChange?.(val)}
-            className={`h-auto shrink-0 px-4 py-1.5 text-sm font-medium transition-all hover:bg-transparent ${active === val
+            className={`h-auto shrink-0 px-4 py-1.5 text-sm font-medium transition-all hover:bg-transparent ${
+              active === val
                 ? "text-primary rounded-lg bg-white shadow-sm hover:bg-white dark:bg-slate-700 dark:hover:bg-slate-700"
                 : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-              }`}
+            }`}
           >
             {label}
           </Button>
@@ -99,12 +101,13 @@ export function OsButton({ icon, label, active, onClick, proOnly }: { icon: Reac
       variant="ghost"
       onClick={onClick}
       type="button"
-      className={`focus-visible:shadow-border-focus relative flex items-center gap-2 rounded-lg border-0 px-3 py-5 transition-all duration-150 focus:outline-none ${proOnly
+      className={`focus-visible:shadow-border-focus relative flex items-center gap-2 rounded-lg border-0 px-3 py-5 transition-all duration-150 focus:outline-none ${
+        proOnly
           ? "shadow-border cursor-pointer bg-white text-slate-300 hover:bg-amber-50/50 hover:text-slate-400 dark:bg-slate-800 dark:text-slate-600 dark:hover:bg-amber-950/20"
           : active
             ? "bg-primary/5 text-primary hover:bg-primary/5 hover:text-primary font-medium shadow-[0_4px_12px_rgba(0,0,0,0.05),inset_0_0_0_1.5px_var(--color-primary)]"
             : "shadow-border bg-white text-slate-500 hover:bg-slate-50 dark:bg-slate-800 dark:hover:bg-slate-700"
-        }`}
+      }`}
     >
       {icon}
       <span className="text-sm">{label}</span>

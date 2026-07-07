@@ -204,7 +204,7 @@ export function ProfileEditor() {
             }));
           }
         })
-        .catch(() => { });
+        .catch(() => {});
     }
   }, [editingProfileId]);
 

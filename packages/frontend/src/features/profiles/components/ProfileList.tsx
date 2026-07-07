@@ -227,10 +227,11 @@ export function ProfileList() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className={`h-full w-[30px] shrink-0 rounded-l-none transition-colors ${copiedId === profile.id
+                          className={`h-full w-[30px] shrink-0 rounded-l-none transition-colors ${
+                            copiedId === profile.id
                               ? "bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20"
                               : "text-rose-500 hover:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-500/20"
-                            }`}
+                          }`}
                           onClick={(e) => handleCopyCdp(e, profile)}
                         >
                           {copiedId === profile.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

@@ -224,8 +224,9 @@ export function GroupsPage() {
                       type="button"
                       onClick={() => setColor(c)}
                       title={c}
-                      className={`focus-visible:ring-primary h-7 w-7 cursor-pointer rounded-full transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${color === c ? "scale-125 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-slate-800" : "opacity-75 hover:scale-110 hover:opacity-100"
-                        }`}
+                      className={`focus-visible:ring-primary h-7 w-7 cursor-pointer rounded-full transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                        color === c ? "scale-125 ring-2 ring-offset-2 ring-offset-white dark:ring-offset-slate-800" : "opacity-75 hover:scale-110 hover:opacity-100"
+                      }`}
                       style={color === c ? ({ backgroundColor: c, "--tw-ring-color": c } as React.CSSProperties) : { backgroundColor: c }}
                     />
                   ))}

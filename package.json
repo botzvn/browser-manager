@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.0.0",
   "scripts": {
-    "dev:api": "pnpm --filter @botzvn/api dev",
+    "dev:api": "bash scripts/run-backend-dev.sh",
     "dev:web": "BOTZVN_RUNTIME=web pnpm --filter @botzvn/web dev",
     "build:web": "BOTZVN_RUNTIME=web pnpm --filter @botzvn/web build",
     "check:api": "pnpm --filter @botzvn/api check",
@@ -18,8 +18,6 @@
     "react-dom": "^19.2.4"
   },
   "pnpm": {
-    "onlyBuiltDependencies": [
-      "better-sqlite3"
-    ]
+    "onlyBuiltDependencies": ["better-sqlite3"]
   }
 }

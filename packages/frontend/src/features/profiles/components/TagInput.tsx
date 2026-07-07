@@ -17,16 +17,16 @@ export function TagInput({ value, onChange }: { value: string; onChange: (val: s
 
   const tags = value
     ? value
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean)
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
     : [];
 
   // Fetch existing tags once on mount
   useEffect(() => {
     fetchAllTags()
       .then(setAllTags)
-      .catch(() => { });
+      .catch(() => {});
   }, []);
 
   // Close dropdown when clicking outside

@@ -75,6 +75,7 @@ export class ProfileRuntimeManager {
 
   async withProfileLock(profileId, fn) {
     const previous = this.locks.get(profileId) || Promise.resolve();
+
     let release;
     const current = new Promise((resolve) => {
       release = resolve;
@@ -784,6 +785,7 @@ export class ProfileRuntimeManager {
 
   async stopRuntime(runtime) {
     await this.stopViewerNow(runtime);
+
     try {
       await fetch(`http://127.0.0.1:${runtime.cdpPort}/json/version`)
         .then((res) => res.json())
@@ -796,6 +798,7 @@ export class ProfileRuntimeManager {
     } catch {
       // CDP may already be down.
     }
+
     await stopProcessTree(runtime.browser, "botzvn", 5000);
     await stopProcessTree(runtime.xvfb, "Xvfb", 3000);
   }
