@@ -4,6 +4,8 @@
     "profiles": "Profile / Nhóm",
     "running": "Đang chạy",
     "stop": "Dừng",
+    "stopAll": "Dừng tất cả",
+    "stopSession": "Dừng session",
     "start": "Bắt đầu",
     "account": "Tài khoản",
     "proxy": "Proxy",
@@ -27,15 +29,35 @@
     "confirmDeleteSelected": "Bạn có chắc chắn muốn xóa các profile đã chọn không?",
     "confirmDeleteTitle": "Chuyển vào thùng rác",
     "confirmDeleteDesc": "Bạn có chắc chắn muốn chuyển các profile đã chọn vào thùng rác không?",
+    "clearData": "Xóa dữ liệu (Ổ đĩa)",
+    "confirmClearDataTitle": "Xóa dữ liệu duyệt web trên ổ đĩa",
+    "confirmClearDataDesc": "Bạn có chắc chắn muốn xóa toàn bộ dữ liệu duyệt web (Cookies, LocalStorage, Cache) của {{count}} profile đã chọn? Thao tác này sẽ giải phóng dung lượng ổ đĩa.",
+    "clearDataSuccess": "Đã xóa dữ liệu thành công!",
+    "clearDataFailed": "Lỗi khi xóa dữ liệu: ",
+    "bulkClearDataSuccess": "Đã dọn dẹp dữ liệu trên ổ đĩa cho tất cả các profile đã chọn!",
+    "bulkClearDataPartial": "Đã dọn dẹp dữ liệu cho {{success}} profile, {{failed}} profile thất bại (có thể đang chạy).",
     "jsonArrayError": "Dữ liệu JSON phải là một mảng",
     "edit": "Chỉnh sửa",
     "duplicate": "Nhân bản",
     "confirmMoveToTrash": "Chuyển profile \"{{name}}\" vào thùng rác?",
     "copyCdp": "Sao chép CDP URL",
     "cdpCopied": "Đã sao chép!",
-    "openNovnc": "Mở xem noVNC",
+    "openNovnc": "Mở trình duyệt",
+    "openVnc": "Mở trình duyệt",
+    "closeNovnc": "Tắt trình duyệt",
+    "startAndOpenVnc": "Chạy & Mở trình duyệt",
     "notConfigured": "Chưa cấu hình",
-    "bulkStartFailed": "Lỗi khi khởi động các profile: "
+    "bulkStartFailed": "Lỗi khi khởi động các profile: ",
+    "createSession": "Session",
+    "defaultSession": "Session mặc định",
+    "sessionName": "Session",
+    "collapseSessions": "Thu gọn sessions",
+    "expandSessions": "Xem sessions",
+    "restartSession": "Khởi động lại session",
+    "openInteractive": "Mở cửa sổ Interactive của session",
+    "clickToEdit": "Click để chỉnh sửa fingerprint & proxy của session",
+    "loadingSessions": "Đang tải các session...",
+    "noActiveSessions": "Không có session nào đang hoạt động"
   },
   "filter": {
     "label": "Bộ lọc",
@@ -148,27 +170,64 @@
     },
     "advanced": {
       "title": "Nâng cao",
-      "resourceSavingMode": "Chế độ tiết kiệm tài nguyên",
-      "resourceSavingModeDescription": "Giảm tần số render và tác vụ nền của Chromium để tiết kiệm CPU. Chế độ được áp dụng ở lần khởi động profile tiếp theo.",
-      "resourceSavingModes": {
-        "off": "Off — Không giới hạn",
-        "light": "Light — Tiết kiệm nhẹ (~8 FPS)",
-        "balanced": "Balanced — Cân bằng (~4 FPS)",
-        "maximum": "Maximum — Tiết kiệm tối đa (~2 FPS)"
+      "concurrencyPreset": "Preset chạy đồng thời của Agent",
+      "concurrencyPresetDescription": "Điều chỉnh cách các session Agent dùng chung browser context, window và display slot. Chọn Kế thừa để dùng mặc định toàn cục.",
+      "concurrencyPresets": {
+        "inherit": "Kế thừa mặc định toàn cục — Một Window",
+        "singleWindow": "Một Window",
+        "multiTabSingleWindow": "Nhiều Tab, Một Window",
+        "multiWindowMultiSlot": "Nhiều Window, Nhiều Slot",
+        "multiWindowSingleSlot": "Nhiều Window, Một Slot",
+        "multiContextMultiSlot": "Nhiều Context, Nhiều Slot",
+        "multiContextSingleSlot": "Nhiều Context, Một Slot"
       },
-      "renderingMode": "Chế độ dựng hình (Rendering)",
+      "resourceSavingMode": "Chế độ tiết kiệm tài nguyên",
+      "resourceSavingModeDescription": "Giảm tiêu thụ phần cứng và tác vụ chạy ngầm của trình duyệt để tiết kiệm tài nguyên CPU. Hiệu lực ở lần khởi động tiếp theo.",
+      "resourceSavingModes": {
+        "off": "Tắt — Không giới hạn",
+        "light": "Light — Tiết kiệm nhẹ (giảm nhẹ độ mượt)",
+        "balanced": "Balanced — Tiết kiệm trung bình",
+        "maximum": "Maximum — Tiết kiệm tối đa (chậm hơn)"
+      },
+      "renderingMode": "Chế độ dựng hình (Rendering Mode)",
       "renderingModes": {
         "inherit": "Kế thừa từ Chế độ tiết kiệm tài nguyên",
-        "off": "Off — Mượt mà native (60+ FPS)",
-        "light": "Light — Tiết kiệm nhẹ",
-        "balanced": "Balanced — Cân bằng",
-        "maximum": "Maximum — Tiết kiệm tối đa"
+        "off": "Tắt — Mượt mà mặc định",
+        "light": "Light — Tiết kiệm nhẹ (giảm nhẹ độ mượt)",
+        "balanced": "Balanced — Tiết kiệm trung bình",
+        "maximum": "Maximum — Tiết kiệm tối đa (chậm hơn)"
       },
-      "renderingStrategy": "Chiến lược dựng hình",
+      "renderingModeDesc": "Giảm tiêu thụ tài nguyên phần cứng sẽ làm giảm độ mượt hiển thị của trang web.",
+      "renderingStrategy": "Chiến lược dựng hình (Rendering Strategy)",
       "renderingStrategies": {
-        "adaptive": "Tự động điều chỉnh (Mượt mà khi tương tác)",
-        "fixedFrameRate": "Giới hạn khung hình (Cũ / Cố định FPS)"
+        "adaptive": "Adaptive — Tự động mượt khi thao tác",
+        "fixedFrameRate": "Fixed — Giới hạn liên tục để tiết kiệm tài nguyên"
       },
+      "renderingStrategyDesc": "Nên dùng chế độ 'Adaptive' để giữ độ mượt của trang khi bạn rê chuột hoặc cuộn trang web.",
+      "mediaSavingMode": "Chế độ tiết kiệm media",
+      "mediaSavingModes": {
+        "off": "Tắt — Không can thiệp",
+        "blockAutoplay": "Chặn tự động phát (Autoplay)",
+        "blockMedia": "Chặn video CDN (Tự động)",
+        "blockMediaDefault": "Chặn Media (Mặc định) — Pattern tiêu chuẩn",
+        "blockMediaCustom": "Chặn Media (Tự chọn) — Chỉ dùng danh sách của bạn",
+        "blockMediaExtend": "Chặn Media (Kết hợp) — Mặc định + Tự chọn"
+      },
+      "mediaSavingModeDesc": {
+        "off": "Không can thiệp vào media. Trình duyệt hoạt động bình thường.",
+        "blockAutoplay": "Ngăn chặn video/audio tự động phát. Chỉ phát khi bạn click chuột trực tiếp.",
+        "blockMedia": "Chặn tự động phát và chặn tải dữ liệu video từ CDN (Facebook, TikTok, YouTube...). Tin nhắn thoại và chat không bị ảnh hưởng.",
+        "blockMediaDefault": "Chặn các pattern CDN video tiêu chuẩn (Facebook, TikTok, YouTube, Instagram). Tin nhắn thoại và chat không bị ảnh hưởng.",
+        "blockMediaCustom": "Chỉ chặn URL trong danh sách tự chọn bên dưới. Không áp dụng pattern mặc định.",
+        "blockMediaExtend": "Chặn cả pattern CDN tiêu chuẩn lẫn danh sách tự chọn. Tin nhắn thoại và chat không bị ảnh hưởng."
+      },
+      "blockedUrls": "URL bị chặn",
+      "defaultBlockedUrls": "Mẫu chặn mặc định",
+      "defaultBlockedUrlsDesc": "Bộ lọc mạng tiêu chuẩn được quản lý động bởi hệ thống để tiết kiệm tài nguyên.",
+      "defaultBlockedUrlsEmpty": "Không có pattern mặc định nào.",
+      "customBlockedUrls": "Danh sách chặn tự chọn",
+      "customBlockedUrlsDesc": "Mỗi pattern trên một dòng. Dùng * làm ký tự đại diện.",
+      "loading": "Đang tải...",
       "memoryMode": "Chế độ bộ nhớ (RAM)",
       "memoryModes": {
         "inherit": "Kế thừa từ Chế độ tiết kiệm tài nguyên",
@@ -177,9 +236,17 @@
         "balanced": "Balanced — Cân bằng",
         "maximum": "Maximum — Tiết kiệm tối đa"
       },
+      "runtimeScaleMode": "Chế độ scale runtime",
+      "runtimeScaleModes": {
+        "off": "Off — Kích thước vật lý gốc",
+        "half": "Half — Render vật lý 50%",
+        "custom": "Scale tùy chỉnh"
+      },
+      "runtimeScaleDescription": "Giữ nguyên kích thước screen trong fingerprint nhưng render Xvfb ở kích thước vật lý nhỏ hơn.",
       "effectiveConfig": "Cấu hình thực tế áp dụng",
       "effectiveRendering": "Dựng hình:",
       "effectiveMemory": "Bộ nhớ / RAM:",
+      "effectiveRuntimeScale": "Scale runtime:",
       "restartNotice": "Thay đổi có hiệu lực sau khi Stop và Start lại profile.",
       "startupParameters": "Tham số khởi động",
       "startupArgsPlaceholder": "--flag-name hoặc --key=value (Enter để thêm)",
@@ -208,7 +275,23 @@
     },
     "cookie": {
       "cookieData": "Dữ liệu Cookie",
-      "invalidFormat": "Dữ liệu phải là một mảng JSON ([...])"
+      "invalidFormat": "Dữ liệu phải là một mảng JSON ([...])",
+      "getFromBrowser": "Get cookies",
+      "setInBrowser": "Set cookies",
+      "getSuccess": "Đã đọc {{count}} cookie trực tiếp từ browser",
+      "setSuccess": "Chromium đã lưu {{count}}/{{requestedCount}} cookie",
+      "getFailed": "Không thể đọc cookie từ browser",
+      "setFailed": "Không thể ghi cookie vào browser",
+      "saveBeforeLiveActions": "Lưu profile trước khi Get/Set cookies",
+      "clickToCopyCookies": "Click để copy cookies của {{domain}}",
+      "clickToCopyDomain": "Click để copy JSON của từng domain",
+      "copied": "Đã copy!",
+      "clear": "Xóa",
+      "invalidJsonFormatShort": "JSON không hợp lệ — không thể format",
+      "invalidJsonError": "JSON không hợp lệ: {{error}}",
+      "format": "Định dạng:",
+      "formatDesc1": "Mảng JSON chứa các object cookie. Mỗi cookie cần có ít nhất",
+      "formatDesc2": "Get/Set thao tác trực tiếp với persistent cookie store của Chromium. Profile đang dừng sẽ được mount tạm thời; lưu profile không tự sync cookie."
     },
     "extensions": {
       "loading": "Đang tải tiện ích...",
@@ -219,16 +302,21 @@
   },
   "trash": {
     "title": "Thùng rác",
-    "description": "Các profile đã xoá nằm ở đây. Bạn có thể khôi phục hoặc xoá vĩnh viễn chúng.",
+    "description": "Bạn có thể khôi phục hoặc xoá vĩnh viễn chúng.",
     "selected": "đã chọn",
     "restore": "Khôi phục",
     "forceDelete": "Xoá vĩnh viễn",
     "loading": "Đang tải...",
     "empty": "Thùng rác trống",
+    "noProfilesInTrash": "Không có profile nào trong thùng rác.",
+    "emptyAll": "Dọn sạch tất cả",
+    "confirmEmptyAll": "Bạn có chắc chắn muốn xóa vĩnh viễn TẤT CẢ profile trong thùng rác và dọn dẹp dung lượng đĩa?",
     "profileName": "Tên Profile",
-    "os": "Hệ Điều Hành",
+    "os": "OS",
     "actions": "Hành Động",
     "confirmForceDelete": "Bạn có chắc chắn muốn xoá vĩnh viễn? Hành động này KHÔNG THỂ khôi phục!",
+    "restoreSuccess": "Đã khôi phục profile thành công!",
+    "deleteSuccess": "Đã xóa vĩnh viễn profile và giải phóng dung lượng đĩa thành công!",
     "restoreFailed": "Lỗi khôi phục: ",
     "deleteFailed": "Lỗi xoá: "
   },
@@ -258,5 +346,37 @@
       "later": "Để sau",
       "upgradeNow": "Nâng cấp gói Pro ngay"
     }
+  },
+  "bulkOpenVnc": {
+    "title": "Kết quả mở trình duyệt",
+    "description": "Trạng thái khởi động và báo cáo cửa sổ trình duyệt cho các profile đã chọn.",
+    "opened": "Đã mở",
+    "active": "Hoạt động",
+    "failed": "Thất bại",
+    "blocked": "Bị chặn",
+    "noResults": "Không có dữ liệu",
+    "status": {
+      "opened": "Đã mở",
+      "alreadyOpen": "Đang chạy",
+      "failed": "Lỗi",
+      "blocked": "Cửa sổ bị chặn"
+    },
+    "close": "Đóng"
+  },
+  "session": {
+    "identityTitle": "Cấu hình định danh Session",
+    "createNew": "Tạo session mới",
+    "close": "Đóng",
+    "uaConfig": "Cấu hình User-Agent",
+    "uaDesc": "UA này được áp dụng native cho cả navigator.userAgent và HTTP User-Agent của session.",
+    "fpConfig": "Cấu hình Fingerprint",
+    "proxyConfig": "Cấu hình Proxy",
+    "cancel": "Hủy",
+    "rotateSessionBtn": "Rotate session",
+    "createSessionBtn": "Tạo session",
+    "editSession": "Chỉnh sửa session",
+    "viewDetails": "Xem chi tiết",
+    "disposeSession": "Xoá vĩnh viễn",
+    "confirmDisposeSession": "Xoá vĩnh viễn session này? Dữ liệu sẽ không thể khôi phục."
   }
 }

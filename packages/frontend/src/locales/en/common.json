@@ -4,7 +4,20 @@
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
-    "home": "Home"
+    "home": "Home",
+    "retry_now": "Retry Now",
+    "retrying": "Connecting...",
+    "auto_retry_in": "Auto-retrying in {{seconds}}s..."
+  },
+  "table": {
+    "loading": "Loading...",
+    "empty": "No data available.",
+    "totalRows": "{{count}} rows",
+    "perPage": "{{size}} / page",
+    "firstPage": "First page",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "lastPage": "Last page"
   },
   "header": {
     "account": "Account",
@@ -18,6 +31,7 @@
     "VALIDATION_ERROR": "Validation error. Please check your data.",
     "NOT_FOUND": "The requested data was not found.",
     "CONFLICT": "Data has changed. Please refresh and try again.",
+    "REVISION_FROZEN": "Revision is immutable (published or locked). A new draft revision will be created to continue editing.",
     "ERR_0X20_20": "Unable to verify license or launch permission on this device. Please log in again or contact support. (Error: 0x20-20)",
     "ERR_0X20_21": "Unable to launch browser due to account limits. Please check or contact support. (Error: 0x20-21)",
     "ERR_0X20_22": "Invalid or incompatible configuration profile. Please contact support. (Error: 0x20-22)",
@@ -41,6 +55,12 @@
     "status_422": "Validation error. Please check your data.",
     "status_428": "Re-authentication required to continue.",
     "status_429": "Too many requests. Please try again later.",
+    "status_502": "Bad gateway. The backend service is unreachable.",
+    "status_503": "Service unavailable. The backend service is temporarily offline.",
+    "status_504": "Gateway timeout. The backend service took too long to respond.",
+    "BACKEND_OFFLINE": "Cannot connect to the backend API server. Please ensure the backend service is running.",
+    "connection_failed_title": "Cannot Connect to Server",
+    "connection_failed_hint": "Please verify that the backend API service is running and accessible.",
     "network_error": "Unable to connect to the server. Please check your network connection.",
     "server_error": "Internal server error. Please try again later.",
     "request_failed": "Request failed. Please try again.",
@@ -56,13 +76,21 @@
   "team": {
     "pageTitle": "System Members",
     "manageTitle": "Manage System Members",
+    "manageSubtitle": "Manage team members and role permissions",
     "listTitle": "System Members",
     "inviteUser": "Invite Member",
     "generateInviteCode": "Generate Invite Code",
     "selectRole": "Select Role",
     "generateCode": "Generate Code",
     "codeGeneratedSuccess": "Code generated successfully!",
-    "codeGeneratedDesc": "Send this code to the user to join the system during registration. Expires in 7 days."
+    "codeGeneratedDesc": "Send this code to the user to join the system during registration. Expires in 7 days.",
+    "you": "You",
+    "joined": "Joined",
+    "noMembers": "No members found",
+    "noMembersHint": "Invite members to collaborate in your workspace.",
+    "roleOwner": "System Owner",
+    "roleAdmin": "Admin",
+    "roleMember": "Member"
   },
   "login": {
     "title": "Login Required",
@@ -72,5 +100,29 @@
     "descDefault": "Please log in to use this feature.",
     "continueGoogle": "Continue with Google",
     "processing": "Processing..."
+  },
+  "system": {
+    "storage": "Server Storage",
+    "status": "System Status",
+    "disk": "Disk Storage",
+    "used": "Used",
+    "free": "Free",
+    "total": "Total",
+    "optimal": "Optimal",
+    "warning": "Warning",
+    "critical": "Critical",
+    "memory": "RAM Memory",
+    "cpu": "CPU Cores",
+    "profiles": "Profiles",
+    "running": "running",
+    "trash": "Trash",
+    "profilesInTrash": "{{count}} profiles in trash",
+    "warningHint": "Server disk space is running low. Chromium profiles generate substantial cache and browsing storage on disk. Empty the trash or Reset Data on unused profiles to free up space.",
+    "emptyTrash": "Empty Trash",
+    "emptyTrashConfirm": "Are you sure you want to permanently delete all profiles in the trash and their disk data?",
+    "emptyTrashSuccess": "Emptied trash and freed disk space!",
+    "manageProfiles": "Manage Profiles",
+    "diskWarningBanner": "Warning: Server disk usage is at {{percent}}% (only {{free}} remaining). Please clean up trash or Reset Data on old profiles to prevent storage exhaustion.",
+    "cleanNow": "Clean Now"
   }
 }

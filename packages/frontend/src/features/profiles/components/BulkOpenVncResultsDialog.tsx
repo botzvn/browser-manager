@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Check, CheckCircle, Eye, ShieldAlert, XCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription } from "@/components/ui/dialog";
 
 interface ResultsDialogProps {
   open: boolean;
@@ -15,11 +16,12 @@ interface ResultsDialogProps {
   }>;
 }
 
+
 /*
  * BulkOpenVncResultsDialog displays the outcome of VNC opening operations.
  * Renders counts of successful, failed, already running, and browser-blocked popups.
  */
-export function BulkOpenVncResultsDialog({ open, onOpenChange, results }: ResultsDialogProps) {
+export function BulkOpenVncResultsDialog({ onOpenChange, open, results }: ResultsDialogProps) {
   const { t } = useTranslation("profiles");
 
   const openedCount = results.filter((r) => r.status === "opened").length;
@@ -31,8 +33,8 @@ export function BulkOpenVncResultsDialog({ open, onOpenChange, results }: Result
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-slate-800 dark:text-slate-200">{t("bulkOpenVnc.title", "noVNC Open Results")}</DialogTitle>
-          <DialogDescription className="text-slate-500 dark:text-slate-400">{t("bulkOpenVnc.description", "Startup status and VNC popup report for selected profiles.")}</DialogDescription>
+          <DialogTitle className="text-lg font-bold text-slate-800 dark:text-slate-200">{t("bulkOpenVnc.title", "Browser Open Results")}</DialogTitle>
+          <DialogDescription className="text-slate-500 dark:text-slate-400">{t("bulkOpenVnc.description", "Startup status and browser popup report for selected profiles.")}</DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-4 gap-2.5 py-4">

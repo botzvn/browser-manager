@@ -1,5 +1,7 @@
 {
   "sections": {
+    "agents": "AI Agents",
+    "browser": "Trình duyệt",
     "efficiency": "Tiện ích ứng dụng",
     "other": "Thông tin khác"
   },

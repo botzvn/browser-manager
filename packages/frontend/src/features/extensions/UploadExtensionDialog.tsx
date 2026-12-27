@@ -2,10 +2,11 @@ import { useState } from "react";
 
 import { Globe, Link, Loader2, X } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import type { ExtensionData, ExtensionType } from "@/lib/api";
 import * as api from "@/lib/api";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+
+import type { ExtensionData, ExtensionType } from "@/lib/api";
 
 interface UploadExtensionDialogProps {
   onClose: () => void;
@@ -13,6 +14,7 @@ interface UploadExtensionDialogProps {
 }
 
 type InstallMode = "file" | "store";
+
 
 export function UploadExtensionDialog({ onClose, onSuccess }: UploadExtensionDialogProps) {
   const [mode, setMode] = useState<InstallMode>("store");
@@ -70,6 +72,9 @@ export function UploadExtensionDialog({ onClose, onSuccess }: UploadExtensionDia
     }
   };
 
+  const isSubmitting = uploading || installing;
+  const canSubmit = mode === "file" ? selectedFile !== null : !!storeUrl.trim();
+
   const handleFileSelect = (file?: File) => {
     if (file) {
       if (file.name.endsWith(".zip") || file.name.endsWith(".crx")) {
@@ -104,9 +109,6 @@ export function UploadExtensionDialog({ onClose, onSuccess }: UploadExtensionDia
     if (mode !== "file") setMode("file");
     handleFileSelect(e.dataTransfer.files?.[0]);
   };
-
-  const isSubmitting = uploading || installing;
-  const canSubmit = mode === "file" ? selectedFile !== null : !!storeUrl.trim();
 
   return (
     <div

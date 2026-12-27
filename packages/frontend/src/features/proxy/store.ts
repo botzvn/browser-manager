@@ -1,7 +1,8 @@
 import { create } from "zustand";
 
-import type { ProxyData } from "@/lib/api";
 import { checkProxies, createProxies, deleteProxy, getProxies, updateProxy } from "@/lib/api";
+
+import type { ProxyData } from "@/lib/api";
 
 interface ProxyStore {
   proxies: ProxyData[];
@@ -45,6 +46,7 @@ export const useProxyStore = create<ProxyStore>((set, get) => ({
   editProxy: async (id: string, proxy: Partial<ProxyData>) => {
     try {
       await updateProxy(id, proxy);
+
       set((state) => ({
         proxies: state.proxies.map((p) => (p.id === id ? { ...p, ...proxy } : p)),
       }));
@@ -57,6 +59,7 @@ export const useProxyStore = create<ProxyStore>((set, get) => ({
   removeProxy: async (id: string) => {
     try {
       await deleteProxy(id);
+
       set((state) => ({
         proxies: state.proxies.filter((p) => p.id !== id),
       }));

@@ -2,6 +2,7 @@ import { toast } from "sonner";
 
 import { ApiError, getErrorMessage } from "./request";
 
+
 /**
  * Handle API errors in a unified way.
  * - Bypasses authentication errors (401, Central Reauth) because App.tsx listens to these events to show Modals.

@@ -127,6 +127,7 @@ if [[ "$MODE" == "both" || "$MODE" == "api" ]]; then
   kill_port 8080
 fi
 if [[ "$MODE" == "both" || "$MODE" == "web" ]]; then
+  kill_port 6789
   kill_port 5173
 fi
 
@@ -159,7 +160,7 @@ fi
 
 if [[ "$MODE" == "both" || "$MODE" == "web" ]]; then
   [[ "$MODE" == "both" ]] && sleep 1  # give API a moment first
-  info "Starting Web server (core)  →  http://localhost:5173"
+  info "Starting Web server (core)  →  http://localhost:6789"
   BOTZVN_RUNTIME=web pnpm --filter @botzvn/web dev &
   WEB_PID=$!
 fi

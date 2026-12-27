@@ -1,41 +1,60 @@
-import { request } from "@/lib/request";
+import { request } from '@/lib/request';
 
 export type DatabaseSetupStatus = {
   configured: boolean;
   required?: boolean;
   source?: string;
-  client?: "sqlite" | "postgres";
+  client?: 'sqlite' | 'postgres';
   filename?: string;
   connection?: string;
   recommended?: {
-    client: "auto";
+    client: 'auto';
     label: string;
     description: string;
     sqliteFile: string;
   };
-  options?: Array<"auto" | "sqlite" | "postgres">;
+  options?: Array<'auto' | 'sqlite' | 'postgres'>;
 };
 
 export type SetupStatusResponse = {
   ok: boolean;
   database: DatabaseSetupStatus;
   defaults?: {
-    resourceSavingMode: string;
+    experimentalMode?: boolean;
+    memoryMode: string;
     renderingStrategy: string;
+    resourceSavingMode: string;
+    runtimeMode?: string;
   };
 };
 
-export type ConfigureDatabasePayload = { client: "auto" } | { client: "sqlite"; filename: string } | { client: "postgres"; connection: string };
+export type ConfigureDatabasePayload =
+  { client: 'auto' } | { client: 'sqlite'; filename: string } | { client: 'postgres'; connection: string };
 
+
+let setupStatus: Promise<SetupStatusResponse> | null = null;
+
+/** The status only changes through the two configure calls below, so one response serves the whole page lifetime. */
 export function fetchSetupStatus() {
-  return request<SetupStatusResponse>("/setup/status");
+  setupStatus ??= request<SetupStatusResponse>('/setup/status').catch((error: unknown) => {
+    setupStatus = null;
+    throw error;
+  });
+
+  return setupStatus;
 }
 
+
+function forgetSetupStatus() {
+  setupStatus = null;
+}
+
+
 export function configureDatabase(payload: ConfigureDatabasePayload) {
-  return request<{ ok: boolean; restartRequired: boolean; setup: DatabaseSetupStatus }>("/setup/configure", {
-    method: "POST",
+  return request<{ ok: boolean; restartRequired: boolean; setup: DatabaseSetupStatus }>('/setup/configure', {
     body: JSON.stringify(payload),
-  });
+    method: 'POST',
+  }).finally(forgetSetupStatus);
 }
 
 export type SystemInfoResponse = {
@@ -46,20 +65,68 @@ export type SystemInfoResponse = {
   arch: string;
   recommendedResourceMode: string;
   recommendedRenderingStrategy: string;
+  recommendedMemoryMode: string;
 };
 
+
 export function fetchSystemInfo() {
-  return request<SystemInfoResponse>("/setup/system-info");
+  return request<SystemInfoResponse>('/setup/system-info');
 }
 
 export type ConfigureSettingsPayload = {
-  resourceSavingMode: string;
-  renderingStrategy: string;
+  experimentalMode?: boolean;
+  memoryMode?: string;
+  renderingStrategy?: string;
+  resourceSavingMode?: string;
+  runtimeMode?: string;
 };
 
+
 export function configureSettings(payload: ConfigureSettingsPayload) {
-  return request<{ ok: boolean }>("/setup/settings", {
-    method: "POST",
+  return request<{ ok: boolean }>('/setup/settings', {
     body: JSON.stringify(payload),
+    method: 'POST',
+  }).finally(forgetSetupStatus);
+}
+
+export type DiskStorageInfo = {
+  totalBytes: number;
+  freeBytes: number;
+  usedBytes: number;
+  usedPercent: number;
+  status: 'normal' | 'warning' | 'critical';
+  path: string;
+};
+
+export type SystemStorageResponse = {
+  ok: boolean;
+  disk: DiskStorageInfo | null;
+  memory: {
+    totalBytes: number;
+    freeBytes: number;
+    usedBytes: number;
+    usedPercent: number;
+  };
+  cpu: {
+    cores: number;
+    loadAvg: number[];
+  };
+  profiles: {
+    total: number;
+    running: number;
+    trash: number;
+  };
+  serverTime: string;
+};
+
+
+export function fetchSystemStorage() {
+  return request<SystemStorageResponse>('/system/storage');
+}
+
+
+export function emptySystemTrash() {
+  return request<{ ok: boolean; deletedCount: number }>('/system/storage/empty-trash', {
+    method: 'POST',
   });
 }

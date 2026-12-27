@@ -1,5 +1,7 @@
 {
   "sections": {
+    "agents": "AI Agents",
+    "browser": "Browser",
     "efficiency": "Efficiency",
     "other": "Other"
   },

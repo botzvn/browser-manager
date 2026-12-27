@@ -13,9 +13,11 @@ export interface GroupData {
   created_at: string;
 }
 
+
 export async function fetchGroups(): Promise<{ groups: GroupData[]; uncategorized: number }> {
   return request<{ groups: GroupData[]; uncategorized: number }>(`/groups`);
 }
+
 
 export async function createGroup(payload: Partial<GroupData>): Promise<GroupData> {
   return request<GroupData>(`/groups`, {
@@ -24,12 +26,14 @@ export async function createGroup(payload: Partial<GroupData>): Promise<GroupDat
   });
 }
 
+
 export async function updateGroup(id: string, payload: Partial<GroupData>): Promise<{ success: boolean }> {
   return request<{ success: boolean }>(`/groups/${id}`, {
     method: "PUT",
     body: JSON.stringify(payload),
   });
 }
+
 
 export async function deleteGroup(id: string): Promise<{ success: boolean }> {
   return request<{ success: boolean }>(`/groups/${id}`, { method: "DELETE" });

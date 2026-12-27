@@ -9,13 +9,22 @@
   "noExtensionsTitle": "No extensions found",
   "noExtensionsDesc": "Upload a .zip file or install from Chrome Web Store",
   "table": {
+    "no": "NO.",
     "name": "Name",
     "version": "Version",
     "type": "Type",
     "source": "Source",
     "status": "Status",
-    "actions": "Actions"
+    "actions": "Actions",
+    "page": "page"
   },
+  "footerShowing": "Showing {{count}} of {{total}} extensions",
+  "clearSelection": "Deselect",
+  "confirmBatchDeleteTitle": "Delete Extensions",
+  "confirmBatchDeleteDesc": "Are you sure you want to delete {{count}} selected extension(s)? This cannot be undone.",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "refresh": "Refresh",
   "typeLabels": {
     "ALL": "All",
     "PERSONAL": "Personal",

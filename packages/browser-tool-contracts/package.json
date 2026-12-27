@@ -1,0 +1,26 @@
+{
+  "name": "@botzvn/browser-tool-contracts",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Public, zero-runtime MCP tool schemas and canonical error envelopes for BotZVN browser workers.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}

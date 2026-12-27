@@ -15,7 +15,8 @@ interface PageHeaderProps {
   showBack?: boolean;
 }
 
-export function PageHeader({ title, description, icon, children, className, showBack }: PageHeaderProps) {
+
+export function PageHeader({ children, className, description, icon, showBack, title }: PageHeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
 

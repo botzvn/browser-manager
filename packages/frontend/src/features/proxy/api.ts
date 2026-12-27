@@ -18,9 +18,11 @@ export interface ProxyData {
   created_at: string;
 }
 
+
 export async function getProxies(): Promise<ProxyData[]> {
   return request<ProxyData[]>(`/proxy`);
 }
+
 
 export async function createProxies(proxies: Partial<ProxyData>[]): Promise<{ success: boolean; inserted: ProxyData[] }> {
   return request<{ success: boolean; inserted: ProxyData[] }>(`/proxy`, {
@@ -29,6 +31,7 @@ export async function createProxies(proxies: Partial<ProxyData>[]): Promise<{ su
   });
 }
 
+
 export async function updateProxy(id: string, proxy: Partial<ProxyData>): Promise<{ success: boolean }> {
   return request<{ success: boolean }>(`/proxy/${id}`, {
     method: "PUT",
@@ -36,9 +39,11 @@ export async function updateProxy(id: string, proxy: Partial<ProxyData>): Promis
   });
 }
 
+
 export async function deleteProxy(id: string): Promise<{ success: boolean }> {
   return request<{ success: boolean }>(`/proxy/${id}`, { method: "DELETE" });
 }
+
 
 export async function checkProxies(proxyIds: string[]): Promise<{ success: boolean; results: any[] }> {
   return request<{ success: boolean; results: any[] }>(`/proxy/check`, {

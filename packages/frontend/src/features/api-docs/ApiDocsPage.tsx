@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { useUIStore } from "@/store/useUIStore";
 
+
 export function ApiDocsPage() {
   const setPageTitle = useUIStore((state) => state.setPageTitle);
 

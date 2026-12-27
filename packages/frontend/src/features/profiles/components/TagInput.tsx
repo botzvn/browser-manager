@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 
 import { fetchAllTags } from "../../profiles/api";
 
-export function TagInput({ value, onChange }: { value: string; onChange: (val: string) => void }) {
+
+export function TagInput({ onChange, value }: { value: string; onChange: (val: string) => void }) {
   const { t } = useTranslation("profiles");
   const [inputValue, setInputValue] = useState("");
   const [allTags, setAllTags] = useState<string[]>([]);

@@ -2,15 +2,15 @@ import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { SelectValue } from "@/components/ui/select";
-import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-import { useGroupStore } from "../../groups/store";
 import { useAppStore } from "../../profiles/store";
+import { useGroupStore } from "../../groups/store";
 
-export function BulkLabelDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+
+export function BulkLabelDialog({ onOpenChange, open }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [tags, setTags] = useState("");
   const { bulkUpdateProfiles, selectedProfiles } = useAppStore();
   const [isLoading, setIsLoading] = useState(false);
@@ -49,7 +49,8 @@ export function BulkLabelDialog({ open, onOpenChange }: { open: boolean; onOpenC
   );
 }
 
-export function BulkGroupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+
+export function BulkGroupDialog({ onOpenChange, open }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [groupId, setGroupId] = useState<string>("uncategorized");
   const { groups } = useGroupStore();
   const { bulkUpdateProfiles, selectedProfiles } = useAppStore();
@@ -101,7 +102,8 @@ export function BulkGroupDialog({ open, onOpenChange }: { open: boolean; onOpenC
   );
 }
 
-export function BulkModifyDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+
+export function BulkModifyDialog({ onOpenChange, open }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [notes, setNotes] = useState("");
   const { bulkUpdateProfiles, selectedProfiles } = useAppStore();
   const [isLoading, setIsLoading] = useState(false);
@@ -143,7 +145,8 @@ export function BulkModifyDialog({ open, onOpenChange }: { open: boolean; onOpen
   );
 }
 
-export function BulkTransferDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+
+export function BulkTransferDialog({ onOpenChange, open }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [email, setEmail] = useState("");
   const { selectedProfiles } = useAppStore();
   const [isLoading, setIsLoading] = useState(false);

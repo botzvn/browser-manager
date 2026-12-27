@@ -1,5 +1,18 @@
+import { getAdaptiveConcurrency, runConcurrent } from "@/lib/pLimit";
+
+import { getReusableViewerWindow } from "./RemoteViewerRegistry";
+
 import type { ProfileData } from "../types";
-import { getReusableViewerWindow, type ViewerWindowRegistry } from "./RemoteViewerRegistry";
+import type { ViewerWindowRegistry } from "./RemoteViewerRegistry";
+
+
+/*
+ * Returns true when running in a mobile browser.
+ * Popups with size/position features are blocked on mobile — use new tab instead.
+ */
+function isMobile(): boolean {
+  return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
 
 type ViewerGlobal = typeof globalThis & {
   __botzvnRemoteViewerManager?: RemoteViewerManager;
@@ -19,6 +32,7 @@ class RemoteViewerManager {
 
   constructor() {
     this.channel = new BroadcastChannel("botzvn-viewer-channel");
+
     this.channel.onmessage = (event) => {
       const data = event.data;
       if (data && data.type === "viewer:status") {
@@ -49,56 +63,52 @@ class RemoteViewerManager {
   /*
    * Calculates the viewport size and screen placement coordinates for a profile window popup.
    */
-  getPopupDimensions(profile?: ProfileData) {
-    const screen = (profile?.fingerprint as any)?.screen;
-    const profileW = screen?.width || 1280;
-    const profileH = screen?.height || 800;
+  getPopupDimensions(
+    profile?: ProfileData,
+    options?: {
+      headerHeight?: number;
+      slot?: { height?: number; width?: number } | null;
+    },
+  ) {
+    const fingerprint = (profile?.fingerprint as any) || {};
+    const screen = fingerprint?.screen;
+    const os = String(profile?.os || fingerprint?.os || "").toLowerCase();
+    const isMobileProfile =
+      os.includes("android") || os.includes("ios") || Boolean(fingerprint?.mobile_emulation?.enabled);
+    const defaultWidth = isMobileProfile ? 412 : 1280;
+    const defaultHeight = isMobileProfile ? 915 : 800;
+    const profileW = Number(options?.slot?.width) || Number(screen?.width) || defaultWidth;
+    const profileH = Number(options?.slot?.height) || Number(screen?.height) || defaultHeight;
+    const headerHeight = Math.max(0, Math.trunc(Number(options?.headerHeight) || 0));
     const maxW = Math.floor(window.screen.width * 0.82);
     const maxH = Math.floor(window.screen.height * 0.82);
-    const scale = Math.min(maxW / profileW, maxH / profileH, 1);
+    const availableCanvasH = Math.max(240, maxH - headerHeight);
+    const scale = Math.min(maxW / profileW, availableCanvasH / profileH, 1);
     const popupW = Math.floor(profileW * scale);
-    const popupH = Math.floor(profileH * scale);
+    const popupH = Math.floor(profileH * scale) + headerHeight;
     const left = Math.floor((window.screen.width - popupW) / 2);
     const top = Math.floor((window.screen.height - popupH) / 4);
     return { width: popupW, height: popupH, left, top };
   }
 
   /*
-   * Opens a single VNC popup window synchronously.
-   * Focuses the window if it is already open and requests a reconnect.
+   * Opens a viewer window for a profile.
+   *
+   * Desktop: opens a sized/positioned popup with a stable name so the same window
+   * can be reused on subsequent calls (focus + reconnect instead of duplicate tab).
+   *
+   * Mobile: named popups are either blocked or land on about:blank. Instead we
+   * open a plain new tab (_blank, no features string) which browsers always allow
+   * from a user-gesture context. Window reuse via registry still works if the
+   * reference is live in the same session.
    */
   open(profileId: string, profile?: ProfileData): Window | null {
-    const winName = `pv-${profileId}`;
-
-    // Module aliases/chunks can evaluate this manager through different import paths.
-    // The shared window registry is the source of truth across those instances.
     const viewerGlobal = globalThis as ViewerGlobal;
+    const mobile = isMobile();
+
+    // ── Reuse check (both platforms) ────────────────────────────────────────
     let existingWin = getReusableViewerWindow(profileId, this.windows.get(profileId), viewerGlobal.openedProfileWindows);
     if (existingWin) this.windows.set(profileId, existingWin);
-
-    // If the in-memory reference is stale or missing, try to reuse by window name.
-    // window.open with a known name and no features string will return the existing
-    // window without navigating it, if one with that name is already open.
-    if (!existingWin || existingWin.closed) {
-      try {
-        const probedWin = window.open("", winName);
-        // If the probed window has the expected URL (our viewer page), it is reusable.
-        if (probedWin && !probedWin.closed) {
-          const href = probedWin.location?.href ?? "";
-          if (href.includes(`/profile/view/${profileId}`)) {
-            existingWin = probedWin;
-            this.windows.set(profileId, probedWin);
-          } else {
-            // The name was claimed by an unrelated window — close the probe and ignore it.
-            probedWin.close();
-            existingWin = null;
-          }
-        }
-      } catch {
-        // cross-origin probe will throw — ignore, fall through to opening a new popup.
-        existingWin = null;
-      }
-    }
 
     if (existingWin && !existingWin.closed) {
       existingWin.focus();
@@ -106,25 +116,37 @@ class RemoteViewerManager {
       return existingWin;
     }
 
-    const { width, height, left, top } = this.getPopupDimensions(profile);
+    // ── Open new window ──────────────────────────────────────────────────────
+    // Pass profile name as a query param so the viewer page can set document.title
+    // without needing to fetch the full profile object (which contains sensitive data).
+    const nameParam = profile?.name ? `?name=${encodeURIComponent(profile.name)}` : "";
+    const url = `/profile/view/${profileId}${nameParam}`;
+    let newWin: Window | null = null;
 
     try {
-      const testWin = window.open(`/profile/view/${profileId}`, winName, `width=${width},height=${height},left=${left},top=${top}`);
-      if (testWin) {
-        this.windows.set(profileId, testWin);
-        this.states.set(profileId, "opening");
-        this.notifyListeners(profileId, "opening");
-
-        const opened = viewerGlobal.openedProfileWindows || {};
-        opened[profileId] = testWin;
-        viewerGlobal.openedProfileWindows = opened;
-
-        return testWin;
+      if (mobile) {
+        // New tab — no features string, no name. Always allowed from user gesture.
+        newWin = window.open(url, "_blank");
+      } else {
+        const winName = `pv-${profileId}`;
+        const { width, height, left, top } = this.getPopupDimensions(profile);
+        newWin = window.open(url, winName, `width=${width},height=${height},left=${left},top=${top}`);
       }
     } catch (e) {
-      console.error("Failed to open popup", e);
+      console.error("Failed to open viewer window", e);
     }
-    return null;
+
+    if (newWin) {
+      this.windows.set(profileId, newWin);
+      this.states.set(profileId, "opening");
+      this.notifyListeners(profileId, "opening");
+
+      const opened = viewerGlobal.openedProfileWindows || {};
+      opened[profileId] = newWin;
+      viewerGlobal.openedProfileWindows = opened;
+    }
+
+    return newWin;
   }
 
   /*
@@ -144,6 +166,10 @@ class RemoteViewerManager {
     const profileChannel = new BroadcastChannel("botzvn-profile-channel");
     profileChannel.postMessage({ type: "close", profileId });
     profileChannel.close();
+
+    const sessionChannel = new BroadcastChannel("botzvn-session-channel");
+    sessionChannel.postMessage({ type: "close", profileId });
+    sessionChannel.close();
   }
 
   /*
@@ -173,6 +199,7 @@ class RemoteViewerManager {
     const results = [];
     for (const p of profiles) {
       const win = this.open(p.id, p);
+
       results.push({
         id: p.id,
         name: p.name,
@@ -184,10 +211,13 @@ class RemoteViewerManager {
 
   /*
    * Performs bulk starts and popup openings.
-   * Creates popups synchronously within the click action stack, limits launch concurrency,
-   * and triggers the final viewer reconnects on successful browser starts.
+   * Concurrency is auto-sized from the server's CPU count (max 2) via getAdaptiveConcurrency.
+   * A 500ms pause between batches prevents server CPU spikes.
+   * onProgress is called after each profile finishes (for progress UI).
    */
-  async startAndOpenMany(profiles: ProfileData[], startProfileFn: (id: string) => Promise<void>, concurrency = 3) {
+  async startAndOpenMany(profiles: ProfileData[], startProfileFn: (id: string) => Promise<void>, onProgress?: (done: number, total: number) => void) {
+    const profileWins = new Map<string, Window>();
+
     const results: Array<{
       id: string;
       name: string;
@@ -195,15 +225,10 @@ class RemoteViewerManager {
       error?: string;
     }> = [];
 
-    const profileWins = new Map<string, Window>();
     for (const p of profiles) {
       if (p.status === "running") {
         const win = this.open(p.id, p);
-        if (win) {
-          results.push({ id: p.id, name: p.name, status: "already_open" });
-        } else {
-          results.push({ id: p.id, name: p.name, status: "blocked" });
-        }
+        results.push({ id: p.id, name: p.name, status: win ? "already_open" : "blocked" });
       } else {
         const win = this.open(p.id, p);
         if (win) {
@@ -215,35 +240,27 @@ class RemoteViewerManager {
     }
 
     const toStart = profiles.filter((p) => p.status !== "running" && !results.some((r) => r.id === p.id));
+    const concurrency = await getAdaptiveConcurrency();
+    let done = results.length;
+    const total = profiles.length;
 
-    const chunks: ProfileData[][] = [];
-    for (let i = 0; i < toStart.length; i += concurrency) {
-      chunks.push(toStart.slice(i, i + concurrency));
-    }
+    const tasks = toStart.map((p) => async () => {
+      try {
+        await startProfileFn(p.id);
+        results.push({ id: p.id, name: p.name, status: "opened" });
+        this.reconnect(p.id);
+      } catch (err: any) {
+        console.error(`Failed to start profile ${p.id}:`, err);
+        results.push({ id: p.id, name: p.name, status: "failed", error: err.message || String(err) });
+        const win = profileWins.get(p.id);
+        if (win && !win.closed) win.close();
+      } finally {
+        done += 1;
+        onProgress?.(done, total);
+      }
+    });
 
-    for (const chunk of chunks) {
-      await Promise.allSettled(
-        chunk.map(async (p) => {
-          try {
-            await startProfileFn(p.id);
-            results.push({ id: p.id, name: p.name, status: "opened" });
-            this.reconnect(p.id);
-          } catch (err: any) {
-            console.error(`Failed to start profile ${p.id}:`, err);
-            results.push({
-              id: p.id,
-              name: p.name,
-              status: "failed",
-              error: err.message || String(err),
-            });
-            const win = profileWins.get(p.id);
-            if (win && !win.closed) {
-              win.close();
-            }
-          }
-        }),
-      );
-    }
+    await runConcurrent(tasks, concurrency);
 
     return results;
   }

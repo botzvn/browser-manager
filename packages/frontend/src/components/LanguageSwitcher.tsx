@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { GBFlag, VNFlag } from "@/components/icons";
 
+
 export function LanguageSwitcher() {
   const { i18n } = useTranslation("common");
   const isVi = (i18n.resolvedLanguage ?? "vi").toLowerCase().startsWith("vi");

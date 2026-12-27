@@ -3,15 +3,17 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Puzzle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import type { ExtensionData } from "@/lib/api";
 import * as api from "@/lib/api";
+
+import type { ExtensionData } from "@/lib/api";
 
 interface ProfileExtensionsPickerProps {
   profileId: string;
   onChange?: (extensionIds: string[]) => void;
 }
 
-export function ProfileExtensionsPicker({ profileId, onChange }: ProfileExtensionsPickerProps) {
+
+export function ProfileExtensionsPicker({ onChange, profileId }: ProfileExtensionsPickerProps) {
   const { t } = useTranslation("extensions");
   const [allExtensions, setAllExtensions] = useState<ExtensionData[]>([]);
   const [assignedIds, setAssignedIds] = useState<Set<string>>(new Set());
@@ -23,7 +25,7 @@ export function ProfileExtensionsPicker({ profileId, onChange }: ProfileExtensio
     setLoadError(false);
     try {
       const [all, assigned] = await Promise.all([api.getExtensions("ALL"), api.getProfileExtensions(profileId)]);
-      setAllExtensions(all.filter((e) => e.is_active));
+      setAllExtensions(all.filter((e) => e.isActive));
       setAssignedIds(new Set(assigned.map((e) => e.id)));
     } catch (err) {
       console.error("Failed to load extensions:", err);
@@ -87,7 +89,7 @@ export function ProfileExtensionsPicker({ profileId, onChange }: ProfileExtensio
               }`}
             >
               {/* Icon */}
-              {ext.icon_url ? (
+              {ext.iconUrl ? (
                 <img
                   src={api.getExtensionIconUrl(ext.id)}
                   alt=""

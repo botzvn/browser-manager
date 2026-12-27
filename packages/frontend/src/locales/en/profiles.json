@@ -4,6 +4,8 @@
     "profiles": "Profiles",
     "running": "Running",
     "stop": "Stop",
+    "stopAll": "Stop All",
+    "stopSession": "Stop Session",
     "start": "Start",
     "account": "Account",
     "proxy": "Proxy",
@@ -27,15 +29,35 @@
     "confirmDeleteSelected": "Delete selected profiles?",
     "confirmDeleteTitle": "Move to Trash",
     "confirmDeleteDesc": "Are you sure you want to move the selected profiles to the trash?",
+    "clearData": "Reset Data (Disk)",
+    "confirmClearDataTitle": "Clear Browsing Data (Disk)",
+    "confirmClearDataDesc": "Are you sure you want to clear browsing data (Cookies, LocalStorage, Cache) for {{count}} selected profile(s)? This will free up disk space.",
+    "clearDataSuccess": "Browsing data cleared successfully!",
+    "clearDataFailed": "Failed to clear browsing data: ",
+    "bulkClearDataSuccess": "Cleared browsing data for all selected profiles successfully!",
+    "bulkClearDataPartial": "Cleared data for {{success}} profiles, {{failed}} failed (may be running).",
     "jsonArrayError": "JSON must be an array",
     "edit": "Edit Profile",
     "duplicate": "Duplicate Profile",
     "confirmMoveToTrash": "Move profile \"{{name}}\" to trash?",
     "copyCdp": "Copy CDP URL",
     "cdpCopied": "Copied!",
-    "openNovnc": "Open noVNC view",
+    "openNovnc": "Open Browser",
+    "openVnc": "Open Browser",
+    "closeNovnc": "Close Browser",
+    "startAndOpenVnc": "Start & Open Browser",
     "notConfigured": "Not configured",
-    "bulkStartFailed": "Failed to start profiles: "
+    "bulkStartFailed": "Failed to start profiles: ",
+    "createSession": "Session",
+    "defaultSession": "Default Session",
+    "sessionName": "Session",
+    "collapseSessions": "Collapse sessions",
+    "expandSessions": "View sessions",
+    "restartSession": "Restart session",
+    "openInteractive": "Open Interactive window of the session",
+    "clickToEdit": "Click to edit fingerprint & proxy of the session",
+    "loadingSessions": "Loading sessions...",
+    "noActiveSessions": "No active sessions"
   },
   "filter": {
     "label": "Filter",
@@ -148,38 +170,83 @@
     },
     "advanced": {
       "title": "Advanced",
+      "concurrencyPreset": "Agent Concurrency Preset",
+      "concurrencyPresetDescription": "Controls how concurrent agent sessions share browser contexts, windows, and display slots. Use Inherit to follow the global default.",
+      "concurrencyPresets": {
+        "inherit": "Inherit global default — Single Window",
+        "singleWindow": "Single Window",
+        "multiTabSingleWindow": "Multi-tab, Single Window",
+        "multiWindowMultiSlot": "Multi-window, Multi-slot",
+        "multiWindowSingleSlot": "Multi-window, Single-slot",
+        "multiContextMultiSlot": "Multi-context, Multi-slot",
+        "multiContextSingleSlot": "Multi-context, Single-slot"
+      },
       "resourceSavingMode": "Resource Saving Mode",
-      "resourceSavingModeDescription": "Reduces Chromium frame rendering and background work to save CPU. The mode is applied the next time this profile starts.",
+      "resourceSavingModeDescription": "Reduces hardware usage and background tasks of the browser to save CPU resources. Applies on the next launch.",
       "resourceSavingModes": {
         "off": "Off — No Limit",
-        "light": "Light — Light Saving (~8 FPS)",
-        "balanced": "Balanced — Balanced (~4 FPS)",
-        "maximum": "Maximum — Maximum Saving (~2 FPS)"
+        "light": "Light",
+        "balanced": "Balanced",
+        "maximum": "Maximum"
       },
       "renderingMode": "Rendering Mode",
       "renderingModes": {
         "inherit": "Inherit from Resource Saving Mode",
-        "off": "Off — Native smoothness (60+ FPS)",
-        "light": "Light — Light saving",
-        "balanced": "Balanced — Balanced",
-        "maximum": "Maximum — Maximum saving"
+        "off": "Off — Default smoothness",
+        "light": "Light",
+        "balanced": "Balanced",
+        "maximum": "Maximum"
       },
+      "renderingModeDesc": "Reducing resource usage will lower the visual smoothness of the website.",
       "renderingStrategy": "Rendering Strategy",
       "renderingStrategies": {
-        "adaptive": "Adaptive (Smooth interactions)",
-        "fixedFrameRate": "Fixed Frame Rate (Legacy / Capped FPS)"
+        "adaptive": "Adaptive — Auto smooth on interactions",
+        "fixedFrameRate": "Fixed — Constant limit for resource saving"
       },
+      "renderingStrategyDesc": "It is recommended to use 'Adaptive' strategy to keep the page smooth when scrolling or moving your mouse.",
+      "mediaSavingMode": "Media Saving Mode",
+      "mediaSavingModes": {
+        "off": "Off — No action",
+        "blockAutoplay": "Block Autoplay — Disable automatic playback",
+        "blockMedia": "Block Media CDN — Disable video loading",
+        "blockMediaDefault": "Block Media (Default) — Standard patterns",
+        "blockMediaCustom": "Block Media (Custom) — Your patterns only",
+        "blockMediaExtend": "Block Media (Extend) — Default + Custom"
+      },
+      "mediaSavingModeDesc": {
+        "off": "No restrictions on media. Normal browser behavior.",
+        "blockAutoplay": "Blocks media autoplay policy. Media will only play on direct user clicks.",
+        "blockMedia": "Blocks autoplay and intercepts video CDN requests (Facebook, TikTok, YouTube, etc.). Voice messages and chats are not affected.",
+        "blockMediaDefault": "Blocks standard video CDN patterns (Facebook, TikTok, YouTube, Instagram). Voice messages and chats are not affected.",
+        "blockMediaCustom": "Only blocks URLs from your custom list below. No default patterns applied.",
+        "blockMediaExtend": "Blocks standard CDN patterns and your custom list. Voice messages and chats are not affected."
+      },
+      "blockedUrls": "Blocked URLs",
+      "defaultBlockedUrls": "Default Blocked URLs",
+      "defaultBlockedUrlsDesc": "Standard network filters dynamically managed by the system to reduce resource usage.",
+      "defaultBlockedUrlsEmpty": "No default patterns available.",
+      "customBlockedUrls": "Custom Blocked URLs",
+      "customBlockedUrlsDesc": "One URL pattern per line. Use * as wildcard.",
+      "loading": "Loading...",
       "memoryMode": "Memory Mode",
       "memoryModes": {
         "inherit": "Inherit from Resource Saving Mode",
         "off": "Off — Default",
-        "light": "Light — Light saving",
-        "balanced": "Balanced — Balanced",
-        "maximum": "Maximum — Maximum saving"
+        "light": "Light",
+        "balanced": "Balanced",
+        "maximum": "Maximum"
       },
+      "runtimeScaleMode": "Runtime Scale Mode",
+      "runtimeScaleModes": {
+        "off": "Off — Native physical size",
+        "half": "Half — 50% physical render",
+        "custom": "Custom scale"
+      },
+      "runtimeScaleDescription": "Keeps fingerprint screen logical size while rendering the Xvfb display at a smaller physical size.",
       "effectiveConfig": "Effective Configuration",
       "effectiveRendering": "Rendering:",
       "effectiveMemory": "Memory / RAM:",
+      "effectiveRuntimeScale": "Runtime scale:",
       "restartNotice": "Changes take effect after stopping and restarting the profile.",
       "startupParameters": "Startup Parameters",
       "startupArgsPlaceholder": "--flag-name or --key=value (Enter to add)",
@@ -213,8 +280,13 @@
     "cookie": {
       "cookieData": "Cookie Data",
       "invalidFormat": "Data must be a JSON array ([...])",
-      "syncedFromBrowser": "Synced from browser",
-      "cookiesLoaded": "cookies loaded",
+      "getFromBrowser": "Get cookies",
+      "setInBrowser": "Set cookies",
+      "getSuccess": "Read {{count}} cookies directly from the browser",
+      "setSuccess": "Chromium stored {{count}}/{{requestedCount}} cookies",
+      "getFailed": "Could not read cookies from the browser",
+      "setFailed": "Could not write cookies to the browser",
+      "saveBeforeLiveActions": "Save the profile before getting or setting cookies",
       "clickToCopyCookies": "Click to copy cookies for {{domain}}",
       "clickToCopyDomain": "domains — click to copy each domain",
       "copied": "Copied!",
@@ -223,11 +295,9 @@
       "clear": "Clear",
       "invalidJsonFormatShort": "Invalid JSON — cannot format",
       "invalidJsonError": "Invalid JSON: {{error}}",
-      "overwriteWarning": "New cookies will overwrite synced data from the browser after saving.",
-      "restoreSync": "Restore synced cookies",
       "format": "Format:",
       "formatDesc1": "JSON array containing cookie objects. Each cookie needs at least",
-      "formatDesc2": "Cookies are injected into the browser on startup and synced bidirectionally automatically."
+      "formatDesc2": "Get and Set operate directly on Chromium's persistent cookie store. A stopped profile is mounted temporarily; saving the profile does not sync cookies."
     },
     "extensions": {
       "loading": "Loading extensions...",
@@ -238,16 +308,21 @@
   },
   "trash": {
     "title": "Trash",
-    "description": "Deleted profiles are located here. You can restore or permanently delete them.",
+    "description": "You can restore or permanently delete them.",
     "selected": "selected",
     "restore": "Restore",
     "forceDelete": "Permanently Delete",
     "loading": "Loading...",
     "empty": "Trash is empty",
+    "noProfilesInTrash": "No deleted profiles in trash.",
+    "emptyAll": "Empty All",
+    "confirmEmptyAll": "Are you sure you want to permanently delete ALL profiles in the trash and their disk data?",
     "profileName": "Profile Name",
-    "os": "Operating System",
+    "os": "OS",
     "actions": "Actions",
     "confirmForceDelete": "Are you sure you want to permanently delete? This action CANNOT be undone!",
+    "restoreSuccess": "Restored profiles successfully!",
+    "deleteSuccess": "Permanently deleted profiles and data directories from disk!",
     "restoreFailed": "Restore failed: ",
     "deleteFailed": "Delete failed: "
   },
@@ -277,5 +352,37 @@
       "later": "Maybe later",
       "upgradeNow": "Upgrade Pro package now"
     }
+  },
+  "bulkOpenVnc": {
+    "title": "Browser Open Results",
+    "description": "Startup status and browser popup report for selected profiles.",
+    "opened": "Opened",
+    "active": "Active",
+    "failed": "Failed",
+    "blocked": "Blocked",
+    "noResults": "No data",
+    "status": {
+      "opened": "Opened",
+      "alreadyOpen": "Running",
+      "failed": "Error",
+      "blocked": "Popup blocked"
+    },
+    "close": "Close"
+  },
+  "session": {
+    "identityTitle": "Session Identity Config",
+    "createNew": "Create new session",
+    "close": "Close",
+    "uaConfig": "User-Agent Configuration",
+    "uaDesc": "This UA is applied natively to both navigator.userAgent and HTTP User-Agent of the session.",
+    "fpConfig": "Fingerprint Configuration",
+    "proxyConfig": "Proxy Configuration",
+    "cancel": "Cancel",
+    "rotateSessionBtn": "Rotate Session",
+    "createSessionBtn": "Create Session",
+    "editSession": "Edit Session",
+    "viewDetails": "View Details",
+    "disposeSession": "Delete Permanently",
+    "confirmDisposeSession": "Delete this session permanently? This data cannot be recovered."
   }
 }

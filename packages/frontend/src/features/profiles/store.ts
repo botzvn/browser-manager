@@ -1,8 +1,9 @@
 import { create } from "zustand";
 
 import * as api from "./api";
-import type { CreateProfilePayload, ProfileData } from "./types";
 import { remoteViewerManager } from "./utils/RemoteViewerManager";
+
+import type { CreateProfilePayload, ProfileData } from "./types";
 
 interface AppState {
   selectedProfiles: string[];
@@ -48,6 +49,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   toggleProfileSelection: (id) =>
     set((state) => {
       const isSelected = state.selectedProfiles.includes(id);
+
       return {
         selectedProfiles: isSelected ? state.selectedProfiles.filter((pId) => pId !== id) : [...state.selectedProfiles, id],
       };
@@ -64,9 +66,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   setSelectedGroupIds: (ids) => set({ selectedGroupIds: ids }),
 
   filterConfig: {
-    status: "all",
     os: "all",
     proxy_type: "all",
+    status: "all",
     tag: "",
   },
   setFilterConfig: (config) => set((state) => ({ filterConfig: { ...state.filterConfig, ...config } })),
@@ -117,10 +119,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   duplicateProfile: async (id, newName) => {
     const existing = await api.getProfile(id);
     const { id: _id, updated_at, status, wsEndpoint, ...rest } = existing as any;
+
     const payload: CreateProfilePayload = {
       ...rest,
       name: newName || `${existing.name} (Copy)`,
     };
+
     const profile = await api.createProfile(payload);
     set((state) => ({ profiles: [profile, ...state.profiles] }));
     return profile;
@@ -128,9 +132,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   updateProfile: async (id, data) => {
     const profile = await api.updateProfile(id, data);
+
     set((state) => ({
       profiles: state.profiles.map((p) => (p.id === id ? profile : p)),
     }));
+
     return profile;
   },
 
@@ -154,25 +160,43 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   deleteProfiles: async (ids) => {
     await Promise.all(ids.map((id) => api.deleteProfile(id)));
+
     set((state) => ({
       profiles: state.profiles.filter((p) => !ids.includes(p.id)),
       selectedProfiles: state.selectedProfiles.filter((id) => !ids.includes(id)),
     }));
+
     ids.forEach((id) => remoteViewerManager.close(id));
   },
 
   startProfile: async (id) => {
     const res = await api.startProfile(id);
+
     set((state) => ({
-      profiles: state.profiles.map((p) => (p.id === id ? { ...p, status: "running" as const, wsEndpoint: res.wsEndpoint || p.wsEndpoint } : p)),
+      profiles: state.profiles.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              status: "running" as const,
+              wsEndpoint: res.wsEndpoint || p.wsEndpoint,
+              // Native context mode fields (present when NATIVE_RUNTIME_CONTEXTS=on)
+              nativeFingerprint: (res as Record<string, unknown>).nativeFingerprint as boolean | undefined,
+              hostId: (res as Record<string, unknown>).hostId as string | undefined,
+              contextId: (res as Record<string, unknown>).contextId as string | undefined,
+              hostCdpUrl: (res as Record<string, unknown>).hostCdpUrl as string | undefined,
+            }
+          : p,
+      ),
     }));
   },
 
   stopProfile: async (id) => {
     await api.stopProfile(id);
+
     set((state) => ({
       profiles: state.profiles.map((p) => (p.id === id ? { ...p, status: "stopped" as const } : p)),
     }));
+
     remoteViewerManager.close(id);
   },
 
@@ -194,6 +218,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   restoreProfiles: async (ids) => {
     await Promise.all(ids.map((id) => api.restoreProfile(id)));
+
     set((state) => {
       const restored = state.trashProfiles.filter((p) => ids.includes(p.id));
       return {
@@ -205,6 +230,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   forceDeleteProfiles: async (ids) => {
     await Promise.all(ids.map((id) => api.forceDeleteProfile(id)));
+
     set((state) => ({
       trashProfiles: state.trashProfiles.filter((p) => !ids.includes(p.id)),
       selectedProfiles: state.selectedProfiles.filter((id) => !ids.includes(id)),

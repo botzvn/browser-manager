@@ -208,7 +208,11 @@
         "data": {
           "status": "running",
           "profileId": "profile-id",
-          "cdpUrl": "/api/v1/profiles/profile-id/cdp"
+          "cdpUrl": "/api/v1/profiles/profile-id/cdp",
+          "connection": {
+            "transport": "cdp",
+            "endpoint": "/api/v1/profiles/profile-id/cdp"
+          }
         }
       }
     },

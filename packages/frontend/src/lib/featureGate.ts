@@ -42,11 +42,12 @@ export type FeatureGateMap = Record<string, FeatureGate>;
  */
 export const DEFAULT_GATES: FeatureGateMap = {
   "cloud-storage:view": { minUiVersion: "2.0.0" },
+  "marketplace:view": { minUiVersion: "2.0.0" },
   "phonefarm:view": { minUiVersion: "2.0.0" },
   "recordings:view": { minUiVersion: "2.0.0" },
-  "marketplace:view": { minUiVersion: "2.0.0" },
   "settings:view": { minUiVersion: "2.0.0" },
 };
+
 
 /**
  * So sánh semver đơn giản (chỉ hỗ trợ MAJOR.MINOR.PATCH).
@@ -68,6 +69,7 @@ export function compareVersion(a: string, b: string): number {
   return 0;
 }
 
+
 /**
  * Lọc danh sách permissions theo feature gates và UI version hiện tại.
  *
@@ -85,6 +87,7 @@ export function applyFeatureGates(permissions: string[], serverGates?: FeatureGa
     return compareVersion(uiVersion, gate.minUiVersion) >= 0;
   });
 }
+
 
 /**
  * Kiểm tra xem một permission cụ thể có vượt qua feature gate không.

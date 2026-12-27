@@ -4,7 +4,20 @@
     "save": "Lưu",
     "cancel": "Hủy",
     "delete": "Xóa",
-    "home": "Trang chủ"
+    "home": "Trang chủ",
+    "retry_now": "Thử lại ngay",
+    "retrying": "Đang kết nối lại...",
+    "auto_retry_in": "Tự động thử lại sau {{seconds}}s..."
+  },
+  "table": {
+    "loading": "Đang tải...",
+    "empty": "Không có dữ liệu.",
+    "totalRows": "{{count}} dòng",
+    "perPage": "{{size}} / trang",
+    "firstPage": "Trang đầu",
+    "prevPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "lastPage": "Trang cuối"
   },
   "header": {
     "account": "Tài khoản",
@@ -18,6 +31,7 @@
     "VALIDATION_ERROR": "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.",
     "NOT_FOUND": "Không tìm thấy dữ liệu yêu cầu.",
     "CONFLICT": "Dữ liệu đã thay đổi. Vui lòng tải lại và thử lại.",
+    "REVISION_FROZEN": "Bản chỉnh sửa đã được xuất bản hoặc bị khóa. Bản nháp mới sẽ được tạo để tiếp tục chỉnh sửa.",
     "ERR_0X20_20": "Không thể xác minh bản quyền hoặc quyền khởi chạy trên thiết bị này. Vui lòng đăng nhập lại hoặc liên hệ hỗ trợ. (Mã lỗi: 0x20-20)",
     "ERR_0X20_21": "Không thể khởi chạy trình duyệt do giới hạn của gói tài khoản. Vui lòng kiểm tra lại hoặc liên hệ hỗ trợ. (Mã lỗi: 0x20-21)",
     "ERR_0X20_22": "Profile cấu hình không hợp lệ hoặc không tương thích. Vui lòng liên hệ hỗ trợ. (Mã lỗi: 0x20-22)",
@@ -41,6 +55,12 @@
     "status_422": "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.",
     "status_428": "Cần xác thực lại để tiếp tục sử dụng tính năng.",
     "status_429": "Bạn đã gửi quá nhiều yêu cầu. Vui lòng đợi một lát rồi thử lại.",
+    "status_502": "Không thể kết nối đến máy chủ backend (Bad Gateway).",
+    "status_503": "Dịch vụ máy chủ tạm thời không khả dụng. Vui lòng kiểm tra backend đã khởi động chưa.",
+    "status_504": "Máy chủ backend phản hồi quá lâu (Gateway Timeout).",
+    "BACKEND_OFFLINE": "Không thể kết nối đến máy chủ API. Vui lòng kiểm tra backend service đã được khởi động chưa.",
+    "connection_failed_title": "Không thể kết nối đến máy chủ",
+    "connection_failed_hint": "Vui lòng kiểm tra backend API service đã được khởi chạy và sẵn sàng nhận kết nối.",
     "network_error": "Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.",
     "server_error": "Hệ thống đang gặp sự cố. Vui lòng thử lại sau.",
     "request_failed": "Yêu cầu xử lý thất bại. Vui lòng thử lại.",
@@ -56,13 +76,21 @@
   "team": {
     "pageTitle": "Thành viên hệ thống",
     "manageTitle": "Quản lý thành viên hệ thống",
+    "manageSubtitle": "Quản lý thành viên hệ thống và phân quyền vai trò",
     "listTitle": "Thành viên hệ thống",
     "inviteUser": "Mời thành viên",
     "generateInviteCode": "Tạo mã mời",
     "selectRole": "Chọn vai trò",
     "generateCode": "Tạo mã",
     "codeGeneratedSuccess": "Tạo mã thành công!",
-    "codeGeneratedDesc": "Gửi mã này cho người dùng để họ nhập vào lúc đăng ký. Mã có hiệu lực trong 7 ngày."
+    "codeGeneratedDesc": "Gửi mã này cho người dùng để họ nhập vào lúc đăng ký. Mã có hiệu lực trong 7 ngày.",
+    "you": "Bạn",
+    "joined": "Tham gia",
+    "noMembers": "Không tìm thấy thành viên",
+    "noMembersHint": "Mời thêm thành viên để cộng tác trong không gian làm việc.",
+    "roleOwner": "Chủ hệ thống",
+    "roleAdmin": "Quản trị viên",
+    "roleMember": "Thành viên"
   },
   "login": {
     "title": "Yêu cầu đăng nhập",
@@ -72,5 +100,29 @@
     "descDefault": "Vui lòng đăng nhập để sử dụng tính năng.",
     "continueGoogle": "Tiếp tục với Google",
     "processing": "Đang xử lý..."
+  },
+  "system": {
+    "storage": "Ổ đĩa máy chủ",
+    "status": "Tình trạng hệ thống",
+    "disk": "Dung lượng ổ đĩa",
+    "used": "Đã dùng",
+    "free": "Còn trống",
+    "total": "Tổng dung lượng",
+    "optimal": "Tối ưu",
+    "warning": "Cảnh báo",
+    "critical": "Nguy cấp",
+    "memory": "Bộ nhớ RAM",
+    "cpu": "Nhân CPU",
+    "profiles": "Profiles",
+    "running": "đang chạy",
+    "trash": "Thùng rác",
+    "profilesInTrash": "{{count}} profile trong thùng rác",
+    "warningHint": "Ổ đĩa máy chủ đang sắp đầy. Các profile trình duyệt lưu rất nhiều Cache và Session trên đĩa. Hãy dọn sạch thùng rác hoặc 'Reset Data (Disk)' các profile không dùng đến để giải phóng dung lượng.",
+    "emptyTrash": "Dọn sạch thùng rác",
+    "emptyTrashConfirm": "Bạn có chắc chắn muốn xóa vĩnh viễn toàn bộ profile trong thùng rác và dữ liệu trên đĩa không?",
+    "emptyTrashSuccess": "Đã dọn sạch thùng rác và giải phóng dung lượng đĩa!",
+    "manageProfiles": "Quản lý Profiles",
+    "diskWarningBanner": "Cảnh báo: Ổ đĩa server đã dùng {{percent}}% (chỉ còn {{free}} trống). Vui lòng dọn dẹp thùng rác hoặc Reset Data các profile cũ để tránh lỗi đầy đĩa.",
+    "cleanNow": "Dọn dẹp ngay"
   }
 }

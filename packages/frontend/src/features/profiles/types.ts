@@ -15,13 +15,17 @@ export interface ProfileData {
   platform_password: string | null;
   platform_2fa: string | null;
   fingerprint: Record<string, unknown>;
-  cookies: unknown[];
   startup_args?: string[];
   resource_saving_mode?: ResourceSavingMode;
   performance_mode?: ResourceSavingMode;
+  media_saving_mode?: MediaSavingMode;
+  blocked_urls?: string[];
   rendering_mode?: RenderingMode;
   rendering_strategy?: RenderingStrategy;
   memory_mode?: MemoryMode;
+  runtime_scale_mode?: RuntimeScaleMode;
+  runtime_scale?: number;
+  timer_throttling_mode?: TimerThrottlingMode;
   notes: string;
   tags: string;
   status: "running" | "stopped";
@@ -31,6 +35,16 @@ export interface ProfileData {
   group_id?: string;
   group_name?: string;
   group_color?: string;
+  // Per-profile runtime mode — controls whether this profile uses a shared
+  // native BrowserContext (native_context) or its own Chromium process (dedicated_process).
+  runtimeMode?: "native_context" | "dedicated_process";
+  nativeDisplayStrategy?: NativeDisplayStrategy;
+  concurrency_config?: ConcurrencyConfig | null;
+  // Native context mode runtime fields (populated when runtimeMode=native_context and running)
+  nativeFingerprint?: boolean;
+  hostId?: string;
+  contextId?: string;
+  hostCdpUrl?: string;
 }
 
 export interface FingerprintHardwareOptions {
@@ -75,13 +89,20 @@ export interface CreateProfilePayload {
   platform_password?: string;
   platform_2fa?: string;
   fingerprint?: Record<string, unknown>;
-  cookies?: unknown[];
   startup_args?: string[];
   resource_saving_mode?: ResourceSavingMode;
   performance_mode?: ResourceSavingMode;
+  media_saving_mode?: MediaSavingMode;
+  blocked_urls?: string[];
   rendering_mode?: RenderingMode;
   rendering_strategy?: RenderingStrategy;
   memory_mode?: MemoryMode;
+  runtime_scale_mode?: RuntimeScaleMode;
+  runtime_scale?: number;
+  timer_throttling_mode?: TimerThrottlingMode;
+  runtime_mode?: RuntimeMode;
+  native_display_strategy?: NativeDisplayStrategy;
+  concurrency_config?: ConcurrencyConfig | null;
   notes?: string;
   tags?: string;
   user_agent?: string;
@@ -93,9 +114,36 @@ export interface CreateProfilePayload {
 
 export type ResourceSavingMode = "off" | "light" | "balanced" | "maximum";
 export type PerformanceMode = ResourceSavingMode;
+export type RuntimeMode = "native_context" | "dedicated_process";
+export type NativeDisplayStrategy = "isolated_slots" | "virtual_monitors";
+export type ConcurrencyPreset =
+  | "single_window"
+  | "multi_tab_single_window"
+  | "multi_window_multi_slot"
+  | "multi_window_single_slot"
+  | "multi_context_multi_slot"
+  | "multi_context_single_slot";
+export type ContextIsolation = "shared" | "isolated_seeded" | "isolated_clean";
+export type WindowMode = "exclusive_window" | "shared_window_tabs" | "separate_windows";
+export type SlotMode = "single_slot" | "multi_slot";
+export interface ConcurrencyConfig {
+  preset?: ConcurrencyPreset;
+  contextIsolation?: ContextIsolation;
+  windowMode?: WindowMode;
+  slotMode?: SlotMode;
+}
+export type MediaSavingMode =
+  | "off"
+  | "block-autoplay"
+  | "block-media" // legacy — treated as block-media-extend
+  | "block-media-default" // only default patterns from config-api
+  | "block-media-custom" // only user-defined patterns
+  | "block-media-extend"; // default + user-defined
 export type RenderingMode = "inherit" | "off" | "light" | "balanced" | "maximum";
 export type RenderingStrategy = "adaptive" | "fixed-frame-rate";
 export type MemoryMode = "inherit" | "off" | "light" | "balanced" | "maximum";
+export type RuntimeScaleMode = "off" | "half" | "custom";
+export type TimerThrottlingMode = "off" | "balanced" | "maximum";
 
 export type ProfileForm = Omit<CreateProfilePayload, "fingerprint_options"> & {
   ua_os?: string;
@@ -138,6 +186,5 @@ export type WebglOptionsResponse = {
 
 export interface ProfileFormMappingResult {
   form: ProfileForm;
-  cookieText: string;
   storedUnmaskedRenderer: string;
 }

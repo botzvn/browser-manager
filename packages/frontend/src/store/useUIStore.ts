@@ -1,7 +1,7 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
-export type CanvasMode = "hand" | "select";
+export type CanvasMode = 'hand' | 'select';
 
 interface UIState {
   // Sidebar / Theme
@@ -29,6 +29,11 @@ interface UIState {
   setPageTitle: (title: string) => void;
   breadcrumbs: { label: string; path?: string; onClick?: () => void }[];
   setBreadcrumbs: (breadcrumbs: { label: string; path?: string; onClick?: () => void }[]) => void;
+  // Settings
+  autoOpenViewer: boolean;
+  setAutoOpenViewer: (autoOpen: boolean) => void;
+  experimentalMode: boolean;
+  setExperimentalMode: (enabled: boolean) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -44,9 +49,9 @@ export const useUIStore = create<UIState>()(
         set((state) => {
           const newMode = !state.isDarkMode;
           if (newMode) {
-            document.documentElement.classList.add("dark");
+            document.documentElement.classList.add('dark');
           } else {
-            document.documentElement.classList.remove("dark");
+            document.documentElement.classList.remove('dark');
           }
           return { isDarkMode: newMode };
         });
@@ -61,21 +66,30 @@ export const useUIStore = create<UIState>()(
       toggleVariablesDialog: () => set((s) => ({ showVariablesDialog: !s.showVariablesDialog })),
 
       // Canvas mode — not persisted, always starts in hand mode
-      canvasMode: "hand" as CanvasMode,
+      canvasMode: 'hand' as CanvasMode,
       setCanvasMode: (mode) => set({ canvasMode: mode }),
 
       // Page Header
-      pageTitle: "",
+      pageTitle: '',
       setPageTitle: (title: string) => set({ pageTitle: title, breadcrumbs: [] }),
       breadcrumbs: [],
-      setBreadcrumbs: (breadcrumbs) => set({ breadcrumbs, pageTitle: "" }),
+      setBreadcrumbs: (breadcrumbs: { label: string; path?: string; onClick?: () => void }[]) =>
+        set({ breadcrumbs, pageTitle: '' }),
+
+      // Settings
+      autoOpenViewer: true,
+      setAutoOpenViewer: (autoOpenViewer) => set({ autoOpenViewer }),
+      experimentalMode: false,
+      setExperimentalMode: (experimentalMode) => set({ experimentalMode }),
     }),
     {
-      name: "botzvn-ui-storage", // unique name for localStorage keys
+      name: 'botzvn-ui-storage', // unique name for localStorage keys
       partialize: (state) => ({
-        isSidebarExpanded: state.isSidebarExpanded,
+        autoOpenViewer: state.autoOpenViewer,
+        experimentalMode: state.experimentalMode,
         isDarkMode: state.isDarkMode,
-      }), // only persist theme and sidebar
+        isSidebarExpanded: state.isSidebarExpanded,
+      }), // persist theme, sidebar, and settings
     },
   ),
 );

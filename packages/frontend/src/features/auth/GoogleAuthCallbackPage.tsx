@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+
 /**
  * Receives id_token from Google implicit flow via hash fragment.
  * Extracts the token and sends it to the opener via postMessage.

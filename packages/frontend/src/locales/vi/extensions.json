@@ -9,13 +9,22 @@
   "noExtensionsTitle": "Không tìm thấy tiện ích nào",
   "noExtensionsDesc": "Tải lên tệp .zip hoặc cài đặt từ Chrome Web Store",
   "table": {
+    "no": "STT",
     "name": "Tên",
     "version": "Phiên bản",
     "type": "Loại",
     "source": "Nguồn",
     "status": "Trạng thái",
-    "actions": "Hành động"
+    "actions": "Hành động",
+    "page": "trang"
   },
+  "footerShowing": "Hiển thị {{count}} trên {{total}} tiện ích",
+  "clearSelection": "Bỏ chọn",
+  "confirmBatchDeleteTitle": "Xóa Tiện ích",
+  "confirmBatchDeleteDesc": "Bạn có chắc chắn muốn xóa {{count}} tiện ích đã chọn? Hành động này không thể hoàn tác.",
+  "cancel": "Hủy",
+  "delete": "Xóa",
+  "refresh": "Làm mới",
   "typeLabels": {
     "ALL": "Tất cả",
     "PERSONAL": "Cá nhân",

@@ -1,17 +1,19 @@
+import React from "react";
+
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Braces, CheckCircle, ClipboardPaste, Cookie, Copy, Trash2, XCircle } from "lucide-react";
+import { Globe, Loader2, Search, Trash2, Upload, X, XCircle } from "lucide-react";
+import { AlertCircle, Braces, CheckCircle, Cookie, Copy, Download } from "lucide-react";
 
 import { copyToClipboard } from "@/lib/utils";
 
 import { FormRow, SectionDivider } from "../FormLayoutUtils";
+import { getProfileCookies, setProfileCookies } from "../../api";
 
 export interface CookieSectionProps {
   cookieText: string;
   setCookieText: (text: string) => void;
   cookieValidationError: string | null;
   setCookieValidationError: (err: string | null) => void;
-  isEditing: boolean;
-  originalCookieText: string;
   selectedCopyDomain: string | null;
   setSelectedCopyDomain: (domain: string | null) => void;
   copiedDomain: string | null;
@@ -20,20 +22,24 @@ export interface CookieSectionProps {
   profileId?: string;
 }
 
+
 export function CookieSection({
   cookieText,
-  setCookieText,
   cookieValidationError,
-  setCookieValidationError,
-  isEditing,
-  originalCookieText,
-  selectedCopyDomain,
-  setSelectedCopyDomain,
   copiedDomain,
-  setCopiedDomain,
-  t,
   profileId,
+  selectedCopyDomain,
+  setCookieText,
+  setCookieValidationError,
+  setCopiedDomain,
+  setSelectedCopyDomain,
+  t,
 }: CookieSectionProps) {
+  const [showDomainsModal, setShowDomainsModal] = React.useState(false);
+  const [domainSearch, setDomainSearch] = React.useState("");
+  const [cookieAction, setCookieAction] = React.useState<"get" | "set" | null>(null);
+  const [cookieActionResult, setCookieActionResult] = React.useState<{ error: boolean; message: string } | null>(null);
+
   let count = 0;
   let domains: string[] = [];
   let parsedCookies: any[] = [];
@@ -50,6 +56,11 @@ export function CookieSection({
     }
   }
 
+  const PREVIEW_COUNT = 4;
+  const previewDomains = domains.slice(0, PREVIEW_COUNT);
+  const extraCount = domains.length - PREVIEW_COUNT;
+  const filteredDomains = domainSearch.trim() ? domains.filter((d) => d.toLowerCase().includes(domainSearch.toLowerCase())) : domains;
+
   const handleCopyDomain = async (domain: string) => {
     const filtered = parsedCookies.filter((c: any) => c.domain === domain);
     await copyToClipboard(JSON.stringify(filtered, null, 2));
@@ -57,33 +68,92 @@ export function CookieSection({
     setTimeout(() => setCopiedDomain(null), 2000);
   };
 
+  const handleGetCookies = async () => {
+    if (!profileId) return;
+    setCookieAction("get");
+    setCookieActionResult(null);
+    try {
+      const cookies = await getProfileCookies(profileId);
+      setCookieText(JSON.stringify(cookies, null, 2));
+      setCookieValidationError(null);
+      setCookieActionResult({ error: false, message: t("editor.cookie.getSuccess", "Đã đọc {{count}} cookie trực tiếp từ browser", { count: cookies.length }) });
+    } catch (error: any) {
+      setCookieActionResult({ error: true, message: error?.message || t("editor.cookie.getFailed", "Không thể đọc cookie từ browser") });
+    } finally {
+      setCookieAction(null);
+    }
+  };
+
+  const handleSetCookies = async () => {
+    if (!profileId) return;
+    let cookies: unknown[];
+    try {
+      const parsed = cookieText.trim() ? JSON.parse(cookieText) : [];
+      if (!Array.isArray(parsed)) throw new Error(t("editor.cookie.invalidFormat", "Dữ liệu phải là một mảng JSON ([...])"));
+      cookies = parsed;
+    } catch (error: any) {
+      setCookieValidationError(error?.message || t("editor.cookie.invalidJsonFormatShort", "JSON không hợp lệ"));
+      return;
+    }
+
+    setCookieAction("set");
+    setCookieActionResult(null);
+    try {
+      const result = await setProfileCookies(profileId, cookies);
+      setCookieValidationError(null);
+
+      setCookieActionResult({
+        error: false,
+        message: t("editor.cookie.setSuccess", "Chromium đã lưu {{count}}/{{requestedCount}} cookie", {
+          count: result.count,
+          requestedCount: result.requestedCount,
+        }),
+      });
+    } catch (error: any) {
+      setCookieActionResult({ error: true, message: error?.message || t("editor.cookie.setFailed", "Không thể ghi cookie vào browser") });
+    } finally {
+      setCookieAction(null);
+    }
+  };
+
   return (
     <div id="section-cookie" className="space-y-4 py-8 sm:space-y-6 md:space-y-8">
       <SectionDivider label="Cookie" />
 
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-3">
-          {isEditing && originalCookieText && (
-            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400 dark:text-slate-500">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-400" />
-              {t("editor.cookie.syncedFromBrowser", "Đã sync từ browser")}
-            </div>
-          )}
-
-          {count > 0 && (
-            <div className="flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-sm font-medium text-green-600 dark:bg-green-950/30 dark:text-green-400">
-              <CheckCircle className="h-4 w-4" />
-              {count} {t("editor.cookie.cookiesLoaded", "cookie đã tải")}
-            </div>
-          )}
-
-          {domains.map((d) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleGetCookies}
+            disabled={!profileId || cookieAction !== null}
+            className="border-border hover:bg-muted flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {cookieAction === "get" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+            {t("editor.cookie.getFromBrowser", "Get cookies")}
+          </button>
+          <button
+            type="button"
+            onClick={handleSetCookies}
+            disabled={!profileId || cookieAction !== null || Boolean(cookieValidationError)}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {cookieAction === "set" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+            {t("editor.cookie.setInBrowser", "Set cookies")}
+          </button>
+          {!profileId && <span className="text-xs text-slate-400">{t("editor.cookie.saveBeforeLiveActions", "Lưu profile trước khi Get/Set cookies")}</span>}
+        </div>
+        {cookieActionResult && (
+          <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${cookieActionResult.error ? "border-red-200 bg-red-50 text-red-600 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400" : "border-green-200 bg-green-50 text-green-700 dark:border-green-900/40 dark:bg-green-950/20 dark:text-green-400"}`}>
+            {cookieActionResult.error ? <AlertCircle className="h-3.5 w-3.5" /> : <CheckCircle className="h-3.5 w-3.5" />}
+            {cookieActionResult.message}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {previewDomains.map((d) => (
             <button
               key={d}
               type="button"
-              title={t("editor.cookie.clickToCopyCookies", "Click để copy cookies của {{domain}}", {
-                domain: d,
-              })}
+              title={t("editor.cookie.clickToCopyCookies", "Click để copy cookies của {{domain}}", { domain: d })}
               onClick={() => setSelectedCopyDomain(selectedCopyDomain === d ? null : d)}
               className={`rounded-full px-2.5 py-1 font-mono text-xs transition-all ${
                 selectedCopyDomain === d
@@ -95,16 +165,128 @@ export function CookieSection({
             </button>
           ))}
 
-          {domains.length > 3 && !selectedCopyDomain && (
-            <span className="text-xs text-slate-400">
-              {domains.length} {t("editor.cookie.clickToCopyDomain", "domain — click để copy từng domain")}
-            </span>
+          {extraCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setDomainSearch("");
+                setShowDomainsModal(true);
+              }}
+              className="group hover:border-primary/40 hover:bg-primary/5 hover:text-primary dark:hover:border-primary/50 dark:hover:bg-primary/10 dark:hover:text-primary flex items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 transition-all dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400"
+            >
+              <Globe className="h-3 w-3 transition-transform group-hover:rotate-12" />+{extraCount} domain
+            </button>
           )}
         </div>
+
+        {/* Domains Modal */}
+        {showDomainsModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowDomainsModal(false);
+            }}
+          >
+            {/* Backdrop */}
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+
+            {/* Modal */}
+            <div className="relative z-10 flex max-h-[70vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-white/10 bg-white shadow-2xl dark:bg-slate-900">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="bg-primary/10 flex h-8 w-8 items-center justify-center rounded-lg">
+                    <Globe className="text-primary h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      {domains.length} {t("editor.cookie.domains", "Domains")}
+                    </p>
+                    <p className="text-xs text-slate-400">{t("editor.cookie.clickToCopyDomain", "Click để copy JSON của từng domain")}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDomainsModal(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Search */}
+              <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={domainSearch}
+                    onChange={(e) => setDomainSearch(e.target.value)}
+                    placeholder={t("editor.cookie.searchDomain", "Tìm domain...")}
+                    className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none dark:text-slate-300"
+                  />
+                  {domainSearch && (
+                    <button type="button" onClick={() => setDomainSearch("")} className="text-slate-400 hover:text-slate-600">
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Domain List */}
+              <div className="flex-1 overflow-y-auto">
+                {filteredDomains.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center gap-2 py-10 text-slate-400">
+                    <Search className="h-6 w-6 opacity-40" />
+                    <p className="text-sm">{t("editor.cookie.noDomainFound", "Không tìm thấy domain")}</p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-slate-50 dark:divide-slate-800/60">
+                    {filteredDomains.map((d) => {
+                      const domainCookieCount = parsedCookies.filter((c: any) => c.domain === d).length;
+                      const isCopied = copiedDomain === d;
+
+                      return (
+                        <li key={d} className="group flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <Cookie className="group-hover:text-primary/60 h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
+                            <span className="truncate font-mono text-xs text-slate-700 dark:text-slate-300">{d}</span>
+                            <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-400">{domainCookieCount}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyDomain(d)}
+                            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                              isCopied
+                                ? "bg-green-50 text-green-600 dark:bg-green-950/30 dark:text-green-400"
+                                : "hover:bg-primary/10 hover:text-primary dark:hover:bg-primary/20 dark:hover:text-primary bg-slate-100 text-slate-500 opacity-0 group-hover:opacity-100 dark:bg-slate-700 dark:text-slate-400"
+                            }`}
+                          >
+                            {isCopied ? (
+                              <>
+                                <CheckCircle className="h-3 w-3" /> {t("editor.cookie.copied", "Copied!")}
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" /> Copy
+                              </>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {selectedCopyDomain &&
           (() => {
             const domainCookies = parsedCookies.filter((c: any) => c.domain === selectedCopyDomain);
+
             return (
               <div className="border-border/50 animate-in fade-in slide-in-from-top-1 flex items-center justify-between gap-3 rounded-lg border bg-slate-50 px-3 py-2 text-sm duration-150 dark:bg-slate-800/60">
                 <div className="flex min-w-0 items-center gap-2">
@@ -211,30 +393,12 @@ export function CookieSection({
               <span>{cookieValidationError}</span>
             </div>
           )}
-          {isEditing && originalCookieText && cookieText !== originalCookieText && !cookieValidationError && (
-            <div className="flex items-center justify-between gap-3 py-1 text-xs text-amber-600/80 dark:text-amber-400/70">
-              <span className="flex items-center gap-1.5">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {t("editor.cookie.overwriteWarning", "Cookie mới sẽ ghi đè dữ liệu đã sync từ browser sau khi lưu.")}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setCookieText(originalCookieText);
-                  setCookieValidationError(null);
-                }}
-                className="shrink-0 whitespace-nowrap underline decoration-dotted underline-offset-2 transition-colors hover:text-amber-700 dark:hover:text-amber-300"
-              >
-                {t("editor.cookie.restoreSync", "Khôi phục cookie sync")}
-              </button>
-            </div>
-          )}
           <div className="text-xs leading-relaxed text-slate-400">
             <span className="font-medium text-slate-500">{t("editor.cookie.format", "Định dạng:")}</span>{" "}
             {t("editor.cookie.formatDesc1", "Mảng JSON chứa các object cookie. Mỗi cookie cần có ít nhất")} <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-700">name</code>
             , <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-700">value</code>,{" "}
             <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-700">domain</code>.{" "}
-            {t("editor.cookie.formatDesc2", "Cookie được inject vào browser khi khởi động và tự động sync 2 chiều.")}
+            {t("editor.cookie.formatDesc2", "Get/Set thao tác trực tiếp với persistent cookie store của Chromium. Profile đang dừng sẽ được mount tạm thời; lưu profile không tự sync cookie.")}
           </div>
         </div>
       </FormRow>

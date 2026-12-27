@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Bot, Crown, Loader2, Sparkles, Users, Zap, Package } from "lucide-react";
+import { ArrowRight, Bot, Crown, Loader2, Package, Sparkles, Users, Zap } from "lucide-react";
 
 import { registry } from "@/lib/registry";
 import { GoogleIcon } from "@/components/icons";
@@ -17,6 +17,7 @@ interface ProfileLimitDialogProps {
 }
 
 const UPGRADE_URL = "https://botzvn.github.io/browser";
+
 
 const getProFeatures = (t: any, limitType: "create" | "run" | "feature") => {
   if (limitType === "run") {
@@ -36,12 +37,14 @@ const getProFeatures = (t: any, limitType: "create" | "run" | "feature") => {
       { icon: Zap, label: t("limit.opensource.features.moreConcurrent", "More concurrent runs") },
     ];
   }
+
   return [
     { icon: Users, label: t("limit.opensource.features.moreProfiles", "More profiles") },
     { icon: Zap, label: t("limit.features.highPerformance", "Higher performance") },
     { icon: Sparkles, label: t("limit.features.exclusivePro", "Advanced browser features") },
   ];
 };
+
 
 function LoginView({ onClose, limitType = "create" }: { onClose: () => void; limitType?: "create" | "run" | "feature" }) {
   const { t } = useTranslation("profiles");
@@ -82,6 +85,7 @@ function LoginView({ onClose, limitType = "create" }: { onClose: () => void; lim
             method: "POST",
             body: JSON.stringify({ credential: event.data.idToken }),
           });
+
           window.location.reload();
         } catch (err: unknown) {
           setError(err instanceof Error ? err.message : "Google login failed");
@@ -148,6 +152,7 @@ function LoginView({ onClose, limitType = "create" }: { onClose: () => void; lim
   );
 }
 
+
 function OpensourceLimitView({ onClose, limitType = "create" }: { onClose: () => void; limitType?: "create" | "run" | "feature" }) {
   const { t } = useTranslation("profiles");
 
@@ -213,6 +218,7 @@ function OpensourceLimitView({ onClose, limitType = "create" }: { onClose: () =>
   );
 }
 
+
 function UpgradeView({ onClose, limitType = "create" }: { onClose: () => void; limitType?: "create" | "run" | "feature" }) {
   const { t } = useTranslation("profiles");
 
@@ -277,7 +283,8 @@ function UpgradeView({ onClose, limitType = "create" }: { onClose: () => void; l
   );
 }
 
-export function ProfileLimitDialog({ open, onClose, limitType = "create" }: ProfileLimitDialogProps) {
+
+export function ProfileLimitDialog({ onClose, open, limitType = "create" }: ProfileLimitDialogProps) {
   const { isLoggedIn, tier } = registry.getAuthState();
 
   const isOpensource = !isLoggedIn && tier === "opensource";

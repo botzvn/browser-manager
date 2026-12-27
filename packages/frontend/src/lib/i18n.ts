@@ -1,7 +1,7 @@
-import { initReactI18next } from "react-i18next";
 import i18n from "i18next";
-import LanguageDetector from "i18next-browser-languagedetector";
+import { initReactI18next } from "react-i18next";
 import resourcesToBackend from "i18next-resources-to-backend";
+import LanguageDetector from "i18next-browser-languagedetector";
 
 i18n
   .use(LanguageDetector)
@@ -12,20 +12,20 @@ i18n
     }),
   )
   .init({
-    ns: ["common", "sidebar", "profiles", "groups", "extensions", "proxy"],
+    debug: false,
     defaultNS: "common",
     fallbackLng: "vi",
-    supportedLngs: ["vi", "en"],
     load: "languageOnly",
-    debug: false,
+    detection: {
+      lookupLocalStorage: "i18nextLng",
+      caches: ["localStorage"],
+      order: ["localStorage", "navigator"],
+    },
     interpolation: {
       escapeValue: false,
     },
-    detection: {
-      order: ["localStorage", "navigator"],
-      caches: ["localStorage"],
-      lookupLocalStorage: "i18nextLng",
-    },
+    ns: ["common", "sidebar", "profiles", "groups", "extensions", "proxy"],
+    supportedLngs: ["vi", "en"],
   });
 
 export default i18n;

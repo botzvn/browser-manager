@@ -3,8 +3,11 @@
   "compilerOptions": {
     "types": ["vite/client", "node"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@botzvn/frontend/*": ["./src/*"],
+      "@botzvn/ui": ["../ui/src/index.ts"],
+      "@botzvn/ui/*": ["../ui/src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src/**/*", "vite-env.d.ts"]
 }

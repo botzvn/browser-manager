@@ -1,17 +1,20 @@
-import React, { useState } from "react";
+import React from "react";
+import { useState } from "react";
 
 import { Copy, Terminal } from "lucide-react";
 
 import { copyToClipboard } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription } from "@/components/ui/dialog";
 
 interface DockerGuideDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function DockerGuideDialog({ open, onOpenChange }: DockerGuideDialogProps) {
+
+export function DockerGuideDialog({ onOpenChange, open }: DockerGuideDialogProps) {
   const [copied, setCopied] = useState(false);
   const command = "bash scripts/run-backend-dev.sh";
 

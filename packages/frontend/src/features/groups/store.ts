@@ -1,7 +1,8 @@
 import { create } from "zustand";
 
-import type { GroupData } from "@/lib/api";
 import { createGroup, deleteGroup, fetchGroups, updateGroup } from "@/lib/api";
+
+import type { GroupData } from "@/lib/api";
 
 interface GroupStore {
   groups: GroupData[];
@@ -45,6 +46,7 @@ export const useGroupStore = create<GroupStore>((set, get) => ({
   editGroup: async (id: string, group: Partial<GroupData>) => {
     try {
       await updateGroup(id, group);
+
       set((state) => ({
         groups: state.groups.map((g) => (g.id === id ? { ...g, ...group } : g)),
       }));
@@ -57,6 +59,7 @@ export const useGroupStore = create<GroupStore>((set, get) => ({
   removeGroup: async (id: string) => {
     try {
       await deleteGroup(id);
+
       set((state) => ({
         groups: state.groups.filter((g) => g.id !== id),
       }));

@@ -8,19 +8,20 @@ export interface ExtensionData {
   name: string;
   description: string;
   version: string;
-  extension_type: ExtensionType;
-  source_type: SourceType;
-  extension_id: string | null;
-  extension_path: string | null;
-  store_url: string | null;
-  download_url: string | null;
-  icon_url: string | null;
-  original_filename: string | null;
-  is_active: boolean;
-  is_pinned?: boolean;
-  created_at: string;
-  updated_at: string;
+  extensionType: ExtensionType;
+  sourceType: SourceType;
+  extensionId: string | null;
+  extensionPath: string | null;
+  storeUrl: string | null;
+  downloadUrl: string | null;
+  iconUrl: string | null;
+  originalFilename: string | null;
+  isActive: boolean;
+  isPinned?: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
+
 
 export async function getExtensions(type?: ExtensionType | "ALL", search?: string): Promise<ExtensionData[]> {
   const params = new URLSearchParams();
@@ -30,9 +31,11 @@ export async function getExtensions(type?: ExtensionType | "ALL", search?: strin
   return request<ExtensionData[]>(`/extensions${qs ? `?${qs}` : ""}`);
 }
 
+
 export async function getExtension(id: string): Promise<ExtensionData> {
   return request<ExtensionData>(`/extensions/${id}`);
 }
+
 
 export async function uploadCustomExtension(file: File, name?: string, extensionType?: ExtensionType): Promise<ExtensionData> {
   const formData = new FormData();
@@ -47,12 +50,14 @@ export async function uploadCustomExtension(file: File, name?: string, extension
   });
 }
 
+
 export async function installFromStore(storeUrl: string, extensionType?: ExtensionType): Promise<ExtensionData> {
   return request<ExtensionData>("/extensions/install-from-store", {
     method: "POST",
     body: JSON.stringify({ storeUrl, extensionType }),
   });
 }
+
 
 export async function updateExtension(id: string, data: { name?: string; description?: string; extensionType?: ExtensionType }): Promise<ExtensionData> {
   return request<ExtensionData>(`/extensions/${id}`, {
@@ -61,13 +66,16 @@ export async function updateExtension(id: string, data: { name?: string; descrip
   });
 }
 
+
 export async function deleteExtension(id: string): Promise<void> {
   await request<{ success: boolean }>(`/extensions/${id}`, { method: "DELETE" });
 }
 
+
 export async function toggleExtension(id: string): Promise<ExtensionData> {
   return request<ExtensionData>(`/extensions/${id}/toggle`, { method: "POST" });
 }
+
 
 export function getExtensionIconUrl(id: string): string {
   return `${API_BASE}/extensions/icon/${id}`;

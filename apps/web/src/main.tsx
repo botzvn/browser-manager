@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
+
 async function loadApp() {
   await import('@botzvn/frontend/lib/i18n');
 

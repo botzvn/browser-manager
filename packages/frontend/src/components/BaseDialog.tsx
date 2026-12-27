@@ -1,4 +1,5 @@
 import * as React from "react";
+
 import { XIcon } from "lucide-react";
 
 import { Button } from "./ui/button";
@@ -12,7 +13,8 @@ interface BlurBaseDialogProps {
   showCloseButton?: boolean;
 }
 
-export function BlurBaseDialog({ open, onClose, children, variant = "primary", showCloseButton = false }: BlurBaseDialogProps) {
+
+export function BlurBaseDialog({ children, onClose, open, showCloseButton = false, variant = "primary" }: BlurBaseDialogProps) {
   return (
     <Dialog
       open={open}

@@ -7,8 +7,9 @@
   "scripts": {
     "dev:api": "bash scripts/run-backend-dev.sh",
     "dev:web": "BOTZVN_RUNTIME=web pnpm --filter @botzvn/web dev",
+    "build:api": "pnpm --filter @botzvn/browser-tool-contracts build && pnpm --filter @botzvn/backend build",
     "build:web": "BOTZVN_RUNTIME=web pnpm --filter @botzvn/web build",
-    "check:api": "pnpm --filter @botzvn/api check",
+    "check:api": "pnpm build:api && pnpm --filter @botzvn/api check",
     "check": "pnpm check:api && pnpm build:web"
   },
   "devDependencies": {

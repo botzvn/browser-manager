@@ -1,5 +1,6 @@
 import * as React from "react";
 
+
 export function GoogleIcon({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   return (
     <svg className={className} viewBox="0 0 24 24" {...props}>
@@ -10,6 +11,7 @@ export function GoogleIcon({ className, ...props }: React.SVGProps<SVGSVGElement
     </svg>
   );
 }
+
 
 export function VNFlag({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   return (
@@ -27,6 +29,7 @@ export function VNFlag({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+
 export function GBFlag({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   return (
     <svg className={className} xmlns="http://www.w3.org/2000/svg" id="flag-icons-gb" viewBox="0 0 640 480" {...props}>
@@ -39,12 +42,15 @@ export function GBFlag({ className, ...props }: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+
 export function BotzvnLogo(props: React.SVGProps<SVGSVGElement>) {
+  const gradientId = React.useId();
+
   return (
     <svg viewBox="0 0 537 612" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
       <path
         d="M249 44C249 32.3305 244.364 21.1389 236.113 12.8873C227.861 4.6357 216.67 0 205 0H318C340.711 5.67436e-05 355.561 2.05906 367.353 5.50037C379.145 8.94167 388.983 12.6473 399.547 20.4268C410.11 28.2063 419.497 38.8805 427.171 51.8399C434.846 64.7993 440.657 79.7901 444.274 95.9565C447.891 112.123 449.789 133.973 448.689 153.344C447.589 172.714 443.91 191.576 437.862 208.852C431.814 226.127 423.516 241.479 413.441 254.03C403.367 266.581 391.713 276.085 379.145 282C415.357 284.373 468.319 303.979 496.038 336.506C523.758 369.034 538.064 411.817 535.81 455.445C533.556 499.074 514.925 539.972 484.017 569.144C453.11 598.316 412.456 613.372 371 611H138L354 394H234L327.609 278H249V44Z"
-        fill="url(#paint0_linear_26_126)"
+        fill={`url(#${gradientId})`}
       />
       <path
         d="M50 0H205C216.67 0 227.861 4.6357 236.113 12.8873C244.364 21.1389 249 32.3305 249 44V278H50C36.7392 278 24.0215 272.732 14.6447 263.355C5.26783 253.979 0 241.261 0 228V50C0 36.7392 5.26783 24.0215 14.6447 14.6447C24.0215 5.26783 36.7392 0 50 0Z"
@@ -55,7 +61,7 @@ export function BotzvnLogo(props: React.SVGProps<SVGSVGElement>) {
         fill="#156EFE"
       />
       <defs>
-        <linearGradient id="paint0_linear_26_126" x1="138" y1="-7.01953" x2="138" y2="611.244" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gradientId} x1="138" y1="-7.01953" x2="138" y2="611.244" gradientUnits="userSpaceOnUse">
           <stop stopColor="#71B9FF" />
           <stop offset="1" stopColor="#348DFE" />
         </linearGradient>

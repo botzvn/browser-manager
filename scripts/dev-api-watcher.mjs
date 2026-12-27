@@ -1,163 +1,169 @@
-import fs from "node:fs";
-import path from "node:path";
-import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
 
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const apiDir = path.join(rootDir, "apps/api");
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const apiDir = path.join(rootDir, 'apps/api');
+const coreDir = path.join(rootDir, 'packages/backend');
+const contractsDir = path.join(rootDir, 'packages/browser-tool-contracts');
 
 const watchRoots = [
-  path.join(apiDir, "src"),
-  path.join(rootDir, "packages/backend/src")
+  path.join(apiDir, 'src'),
+  path.join(coreDir, 'src'),
+  path.join(coreDir, 'package.json'),
+  path.join(contractsDir, 'src'),
+  path.join(contractsDir, 'package.json'),
 ];
 
-
-const watchExtensions = new Set([".cjs", ".js", ".json", ".mjs"]);
-const scanIntervalMs = Number(process.env.BOTZVN_DEV_SCAN_INTERVAL_MS || 500);
-const restartDebounceMs = Number(process.env.BOTZVN_DEV_RESTART_DEBOUNCE_MS || 150);
-const shutdownGraceMs = Number(process.env.BOTZVN_SHUTDOWN_GRACE_MS || 15000);
+const ignoredDirs = new Set(['node_modules', 'dist', 'coverage', '.git', 'tests', '__tests__']);
+const watchExts = new Set(['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts', '.json']);
+const envFile = path.join(apiDir, '.env');
+const envArgs = fs.existsSync(envFile) ? [`--env-file=${envFile}`] : [];
 
 let child = null;
-let childExited = true;
-let shuttingDown = false;
-let restarting = false;
 let restartTimer = null;
-let snapshot = scanFiles();
+let building = false;
+let pendingBuild = false;
+let shuttingDown = false;
 
-const logPrefix = "[dev:api]";
-const entryFile = "src/server.js";
 
-startChild();
-
-const scanTimer = setInterval(() => {
-  const nextSnapshot = scanFiles();
-  const changedFile = findChangedFile(snapshot, nextSnapshot);
-  snapshot = nextSnapshot;
-
-  if (!changedFile) return;
-  scheduleRestart(changedFile);
-}, scanIntervalMs);
-
-process.on("SIGINT", () => stopParent("SIGINT"));
-process.on("SIGTERM", () => stopParent("SIGTERM"));
-
-function startChild() {
-  childExited = false;
-  child = spawn(process.execPath, ["--unhandled-rejections=warn", entryFile], {
-    cwd: apiDir,
-    env: process.env,
-    stdio: "inherit",
-  });
-
-  child.once("exit", (code, signal) => {
-    childExited = true;
-    if (shuttingDown || restarting) return;
-
-    const reason = signal ? `signal ${signal}` : `exit code ${code}`;
-    console.error(`${logPrefix} server stopped with ${reason}. Waiting for the next file change...`);
-  });
-}
-
-function scheduleRestart(changedFile) {
-  if (shuttingDown) return;
-
-  clearTimeout(restartTimer);
-  restartTimer = setTimeout(() => {
-    restart(changedFile).catch((err) => {
-      console.error(`${logPrefix} restart failed:`, err);
-    });
-  }, restartDebounceMs);
-}
-
-async function restart(changedFile) {
-  if (restarting || shuttingDown) return;
-  restarting = true;
-
-  const relativeFile = path.relative(rootDir, changedFile);
-  console.log(`${logPrefix} restarting after ${relativeFile}`);
-
-  await stopChild("SIGTERM");
-  if (!shuttingDown) startChild();
-
-  restarting = false;
-}
-
-async function stopParent(signal) {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  clearInterval(scanTimer);
-  clearTimeout(restartTimer);
-  await stopChild(signal);
-  process.exit(0);
-}
-
-function stopChild(signal) {
-  return new Promise((resolve) => {
-    if (!child || childExited) {
-      resolve();
-      return;
-    }
-
-    const childToStop = child;
-    const killTimer = setTimeout(() => {
-      if (!childExited) childToStop.kill("SIGKILL");
-    }, shutdownGraceMs);
-    killTimer.unref();
-
-    childToStop.once("exit", () => {
-      clearTimeout(killTimer);
-      resolve();
-    });
-    childToStop.kill(signal);
-  });
-}
-
-function scanFiles() {
-  const files = new Map();
-
-  for (const root of watchRoots) {
-    scanDir(root, files);
+function snapshotMtimes(targetPath, acc = new Map()) {
+  if (!fs.existsSync(targetPath)) return acc;
+  const stat = fs.statSync(targetPath);
+  if (stat.isFile()) {
+    acc.set(targetPath, stat.mtimeMs);
+    return acc;
   }
 
-  return files;
+  for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+    if (ignoredDirs.has(entry.name)) continue;
+    const full = path.join(targetPath, entry.name);
+    if (entry.isDirectory()) {
+      snapshotMtimes(full, acc);
+    } else if (watchExts.has(path.extname(entry.name))) {
+      acc.set(full, fs.statSync(full).mtimeMs);
+    }
+  }
+  return acc;
 }
 
-function scanDir(dir, files) {
-  let entries;
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch {
+
+function runBuild() {
+  return new Promise((resolve) => {
+    const cmd = spawn(
+      'sh',
+      ['-c', 'pnpm --filter @botzvn/browser-tool-contracts build && pnpm --filter @botzvn/backend build'],
+      { cwd: rootDir, stdio: 'inherit' },
+    );
+
+    cmd.on('exit', (code) => resolve(code === 0));
+  });
+}
+
+
+function startServer() {
+  if (shuttingDown) return;
+  console.log('[dev:api] starting apps/api/src/server.js');
+
+  child = spawn(process.execPath, [...envArgs, 'src/server.js'], {
+    cwd: apiDir,
+    env: process.env,
+    stdio: 'inherit',
+  });
+
+  child.on('exit', (code) => {
+    if (!shuttingDown) {
+      console.log(`[dev:api] server exited (${code ?? 'signal'})`);
+    }
+    child = null;
+  });
+}
+
+
+async function stopServer() {
+  if (!child) return;
+  const proc = child;
+
+  await new Promise((resolve) => {
+    proc.once('exit', () => resolve());
+    proc.kill('SIGTERM');
+    setTimeout(() => {
+      if (proc.exitCode === null) proc.kill('SIGKILL');
+      resolve();
+    }, 5_000).unref();
+  });
+}
+
+
+async function rebuildAndRestart() {
+  if (building) {
+    pendingBuild = true;
     return;
   }
 
-  for (const entry of entries) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
-
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      scanDir(fullPath, files);
-      continue;
+  building = true;
+  try {
+    const ok = await runBuild();
+    if (!ok) {
+      console.error('[dev:api] build failed; waiting for next change...');
+      return;
     }
-
-    if (!entry.isFile() || !watchExtensions.has(path.extname(entry.name))) continue;
-
-    try {
-      const stat = fs.statSync(fullPath);
-      files.set(fullPath, `${stat.mtimeMs}:${stat.size}`);
-    } catch {
-      // File may have been moved between readdir and stat; the next scan will catch up.
+    await stopServer();
+    startServer();
+  } finally {
+    building = false;
+    if (pendingBuild) {
+      pendingBuild = false;
+      void rebuildAndRestart();
     }
   }
 }
 
-function findChangedFile(previous, next) {
-  for (const [file, signature] of next) {
-    if (previous.get(file) !== signature) return file;
-  }
 
-  for (const file of previous.keys()) {
-    if (!next.has(file)) return file;
-  }
+function scheduleRestart() {
+  if (restartTimer) clearTimeout(restartTimer);
 
-  return null;
+  restartTimer = setTimeout(() => {
+    void rebuildAndRestart();
+  }, 200);
 }
+
+
+function shutdown() {
+  shuttingDown = true;
+  if (restartTimer) clearTimeout(restartTimer);
+  void stopServer().finally(() => process.exit(0));
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+
+let lastSnapshot = new Map();
+for (const root of watchRoots) {
+  snapshotMtimes(root, lastSnapshot);
+}
+
+setInterval(() => {
+  const nextSnapshot = new Map();
+  for (const root of watchRoots) {
+    snapshotMtimes(root, nextSnapshot);
+  }
+
+  let changed = nextSnapshot.size !== lastSnapshot.size;
+  if (!changed) {
+    for (const [file, mtime] of nextSnapshot.entries()) {
+      if (lastSnapshot.get(file) !== mtime) {
+        changed = true;
+        break;
+      }
+    }
+  }
+
+  if (changed) {
+    lastSnapshot = nextSnapshot;
+    scheduleRestart();
+  }
+}, 600).unref();
+
+void rebuildAndRestart();

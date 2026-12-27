@@ -1,12 +1,13 @@
 /* Plus Jakarta Sans */
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap");
-@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+@import 'tailwindcss';
 
-@source "../../../packages/frontend/src";
-@source "../../../packages/edition/src";
-@source "../../../bridges/web/src";
+@source '../../../packages/frontend/src';
+@source '../../../packages/ui/src';
+@source '../../../packages/edition/src';
+@source '../../../bridges/web/src';
 
-@plugin "tailwindcss-animate";
+@plugin 'tailwindcss-animate';
 
 /* Prevent native web bounce/scroll to make UI feel like a desktop app */
 html,
@@ -16,6 +17,77 @@ body,
   width: 100vw;
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/* ==========================================================================
+   Global Focus & Anti-Blue Ring Rule (Design System Standard)
+   ==========================================================================
+   Eliminates harsh browser-default electric blue outlines and rings across
+   all buttons, dropdown triggers, dialog triggers, tabs, links, and cards.
+   Mouse clicks must NEVER produce an outline or ring.
+*/
+*,
+*::before,
+*::after {
+  outline-color: transparent;
+}
+
+button,
+[role='button'],
+[data-slot='button'],
+[data-slot*='trigger'],
+[data-slot='dropdown-menu-trigger'],
+[data-slot='dialog-trigger'],
+[data-slot='tabs-trigger'],
+[data-slot='select-trigger'],
+[data-slot='popover-trigger'],
+a,
+input,
+select,
+textarea,
+[tabindex] {
+  outline: none;
+}
+
+/* Mouse clicks (:focus:not(:focus-visible)) must never show outlines or rings */
+:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none;
+}
+
+/* Preserve soft elevation for shadow-border surfaces while killing blue rings */
+.shadow-border:focus:not(:focus-visible) {
+  box-shadow: var(--input-shadow-border) !important;
+}
+.shadow-border:hover:focus:not(:focus-visible) {
+  box-shadow: var(--input-shadow-border-hover) !important;
+}
+
+[data-slot='dialog-content'].shadow-border,
+[data-slot='dialog-content'].shadow-border:focus:not(:focus-visible) {
+  box-shadow:
+    0 24px 48px -12px rgba(15, 23, 42, 0.16),
+    0 4px 16px -2px rgba(15, 23, 42, 0.06),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.06) !important;
+}
+
+.dark [data-slot='dialog-content'].shadow-border,
+.dark [data-slot='dialog-content'].shadow-border:focus:not(:focus-visible) {
+  box-shadow:
+    0 24px 48px -12px rgba(0, 0, 0, 0.55),
+    0 4px 16px -2px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-slot='select-content'],
+[data-slot='select-content']:focus:not(:focus-visible),
+[data-slot='dropdown-menu-content'],
+[data-slot='dropdown-menu-content']:focus:not(:focus-visible),
+[data-slot='dropdown-menu-sub-content'],
+[data-slot='dropdown-menu-sub-content']:focus:not(:focus-visible),
+[data-slot='popover-content'],
+[data-slot='popover-content']:focus:not(:focus-visible) {
+  box-shadow: var(--dropdown-shadow) !important;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -28,7 +100,8 @@ body,
   --popover: hsl(0, 0%, 100%);
   --popover-foreground: hsl(200, 50%, 10%);
   --primary: hsl(214, 99%, 60%); /* 348dfe */
-  --gradient-end: hsl(214deg 100% 93%);
+  --primary-gradient-to: hsl(214, 99%, 66%);
+  --gradient-end: hsl(213, 82%, 94%);
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(200, 20%, 90%);
   --secondary-foreground: hsl(214, 99%, 60%);
@@ -40,13 +113,16 @@ body,
   --destructive-foreground: hsl(0, 0%, 100%);
   --border: hsl(200, 20%, 88%);
   --input: hsl(200, 20%, 88%);
-  --ring: hsl(214, 59%, 69%);
+  --ring: hsl(200, 15%, 75%); /* Neutral Slate-300 ring for calm focus */
   --radius: 0.5rem;
-  --input-shadow-border: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.05);
-  --input-shadow-focus: 0 4px 12px rgba(0, 0, 0, 0.05), inset 0 0 0 1px var(--color-ring);
-  --button-shadow-outline: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+  --input-shadow-border: inset 0 0 0 1px rgba(0, 0, 0, 0.055);
+  --input-shadow-border-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --input-shadow-focus: inset 0 0 0 1.5px var(--primary);
+  --button-shadow-outline: inset 0 0 0 1px rgba(0, 0, 0, 0.055);
   --brand-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(52, 141, 254, 0.16);
-  --dropdown-shadow: 0 12px 38px -4px rgba(0, 0, 0, 0.12), 0 4px 16px -2px rgba(0, 0, 0, 0.06);
+  --dropdown-shadow:
+    0 12px 38px -4px rgba(15, 23, 42, 0.12), 0 4px 16px -2px rgba(15, 23, 42, 0.06),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 .dark {
@@ -57,6 +133,7 @@ body,
   --popover: hsl(220, 30%, 12%);
   --popover-foreground: hsl(200, 10%, 90%);
   --primary: hsl(214, 99%, 60%);
+  --primary-gradient-to: hsl(214, 99%, 66%);
   --gradient-end: hsl(214, 30%, 15%);
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(220, 20%, 20%);
@@ -69,11 +146,14 @@ body,
   --destructive-foreground: hsl(0, 0%, 100%);
   --border: hsl(220, 20%, 20%);
   --input: hsl(220, 20%, 20%);
-  --ring: hsl(214, 99%, 60%);
-  --input-shadow-border: 0 1px 2px rgba(0, 0, 0, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  --button-shadow-outline: inset 0 0 0 1px var(--border);
+  --ring: hsl(220, 20%, 30%); /* Neutral Slate-700 ring for calm focus */
+  --input-shadow-border: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --input-shadow-border-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --input-shadow-focus: inset 0 0 0 1.5px var(--primary);
+  --button-shadow-outline: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   --brand-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --dropdown-shadow: 0 12px 38px -4px rgba(0, 0, 0, 0.35), 0 4px 16px -2px rgba(0, 0, 0, 0.25);
+  --dropdown-shadow:
+    0 12px 38px -4px rgba(0, 0, 0, 0.45), 0 4px 16px -2px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .workspace-switcher-dropdown {
@@ -91,6 +171,9 @@ body,
 @utility shadow-border {
   box-shadow: var(--input-shadow-border);
 }
+@utility shadow-border-hover {
+  box-shadow: var(--input-shadow-border-hover);
+}
 @utility shadow-border-focus {
   box-shadow: var(--input-shadow-focus);
 }
@@ -103,9 +186,16 @@ body,
 @utility shadow-dropdown {
   box-shadow: var(--dropdown-shadow);
 }
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -125,6 +215,8 @@ body,
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-gradient-end: var(--gradient-end);
+  --color-primary-gradient-to: var(--primary-gradient-to);
 }
 
 .bg-brand-gradient {
@@ -132,17 +224,21 @@ body,
   background: -webkit-linear-gradient(
     to right,
     var(--color-background),
-    color-mix(in srgb, var(--gradient-end) 12%, var(--color-background)),
-    color-mix(in srgb, var(--gradient-end) 66%, var(--color-background)),
-    var(--gradient-end)
+    color-mix(in srgb, var(--gradient-end) 15%, var(--color-background)),
+    color-mix(in srgb, var(--gradient-end) 15%, var(--color-background)),
+    var(--color-background)
   );
   background: linear-gradient(
     to right,
     var(--color-background),
-    color-mix(in srgb, var(--gradient-end) 12%, var(--color-background)),
-    color-mix(in srgb, var(--gradient-end) 66%, var(--color-background)),
-    var(--gradient-end)
+    color-mix(in srgb, var(--gradient-end) 15%, var(--color-background)),
+    color-mix(in srgb, var(--gradient-end) 15%, var(--color-background)),
+    var(--color-background)
   );
+}
+
+@utility bg-primary-gradient {
+  background-image: linear-gradient(in oklch 135deg, hsl(214, 99%, 48%), var(--color-primary-gradient-to));
 }
 
 /* Custom Scrollbar styling for cross-platform visual consistency */
@@ -166,6 +262,14 @@ body,
 .custom-scrollbar::-webkit-scrollbar-thumb:hover,
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--color-foreground) 20%, transparent);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
 }
 
 /* ─── Canvas Mode Cursor Overrides ───────────────────────────────── */

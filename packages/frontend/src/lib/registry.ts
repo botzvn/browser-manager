@@ -1,32 +1,35 @@
-import React, { type ElementType, type ReactNode } from "react";
+import React from "react";
 
-import { applyFeatureGates, type FeatureGateMap } from "./featureGate";
+import { applyFeatureGates } from "./featureGate";
+
+import type { ElementType, ReactNode } from "react";
+import type { FeatureGateMap } from "./featureGate";
 
 export interface MenuItem {
+  active?: boolean;
+  alwaysShow?: boolean;
+  badge?: string;
   icon: ElementType;
   label: string;
   path?: string;
-  badge?: string;
-  active?: boolean;
-  section?: string;
   permissions?: string[];
-  alwaysShow?: boolean;
+  section?: string;
   visibility?: "hidden" | "teaser" | "visible";
 }
 
 export interface ExtensionRoute {
-  path: string;
-  element: ReactNode;
   children?: ExtensionRoute[];
+  element: ReactNode;
   index?: boolean;
   layout?: "main" | "empty";
+  path: string;
 }
 
 export interface BrandConfig {
   icon?: ElementType;
+  subtitle?: string;
   title: string;
   titleAccent?: string;
-  subtitle?: string;
 }
 
 export interface AuthStateResult {
@@ -44,14 +47,25 @@ class FrontendRegistry {
   private brand: BrandConfig | null = null;
   private rawPermissions: string[] = [];
   private activePermissions: string[] = [];
+  private defaultPath: string = '/profiles';
   private featureGates: FeatureGateMap | null = null;
   private AuthWrapper?: React.ElementType;
   private listeners: Set<RegistryListener> = new Set();
   private slots: Map<string, SlotComponent> = new Map();
+
   private authStateResolver: () => AuthStateResult = () => ({
     isLoggedIn: false,
-    tier: "opensource", // Default to "opensource" in core edition to unlock all options without auth
+    tier: "opensource", // Default to "opensource" in core edition to unlock all options without auth,
   });
+
+  setDefaultPath(path: string) {
+    this.defaultPath = path;
+    this.notify();
+  }
+
+  getDefaultPath(): string {
+    return this.defaultPath;
+  }
 
   setAuthStateResolver(resolver: () => AuthStateResult) {
     this.authStateResolver = resolver;

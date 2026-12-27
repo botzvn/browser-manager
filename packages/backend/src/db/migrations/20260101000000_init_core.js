@@ -44,7 +44,9 @@ export async function up(knex) {
       t.text("resource_saving_mode").notNullable().defaultTo("off");
       t.text("rendering_mode").notNullable().defaultTo("inherit");
       t.text("rendering_strategy").notNullable().defaultTo("adaptive");
-      t.text("memory_mode").notNullable().defaultTo("inherit");
+      t.text("memory_mode").notNullable().defaultTo("off");
+      t.text("runtime_scale_mode").notNullable().defaultTo("off");
+      t.float("runtime_scale").notNullable().defaultTo(0.5);
       t.text("profile_scope").notNullable().defaultTo("guest");
       t.text("owner_user_id").nullable().defaultTo(null);
       t.integer("cloud_synced").defaultTo(0);
@@ -97,6 +99,7 @@ export async function up(knex) {
       t.text("updated_at").notNullable().defaultTo(defaultNow);
     });
 }
+
 
 /**
  * @param { import("knex").Knex } knex

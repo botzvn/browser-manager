@@ -3,25 +3,116 @@
   "version": "0.1.1",
   "private": true,
   "type": "module",
+  "scripts": {
+    "lint": "eslint src/app.interface.ts src/app.ts src/server.ts src/context.interface.ts src/context.ts src/types/express.d.ts src/config.ts src/database.interface.ts src/database.ts src/common/config.ts src/common/errors.ts src/errors.ts src/common/permissions.ts src/utils/common.ts src/utils/fs.ts src/utils/http.ts src/utils/api-case.ts src/utils/logger.ts src/db/database-case.ts src/middleware/auth.ts src/middleware/db.middleware.ts src/services/config-api.service.ts src/docs/openapi.ts src/modules/external/externalApi.contract.ts src/modules/external/externalApi.routes.ts src/modules/groups/groups.interface.ts src/modules/groups/groups.repository.ts src/modules/groups/groups.routes.ts src/modules/settings/settings.interface.ts src/modules/settings/settings.repository.ts src/modules/proxy/proxy.interface.ts src/modules/proxy/proxies.repository.ts src/modules/proxy/proxy.routes.ts src/modules/presence/presence.interface.ts src/modules/presence/presence.service.ts src/modules/profiles/profiles.constants.ts src/modules/profiles/profiles.contract.ts src/modules/profiles/profiles.repository.ts src/modules/profiles/profiles.routes.ts src/modules/profiles/profiles.service.ts src/modules/runtime/runtime.interface.ts src/modules/runtime/runtime.routes.ts src/modules/setup/setup.routes.ts src/proxy/cdp-document-quiet-gate.ts src/proxy/cdp-proxy.ts src/proxy/clipboard-ws-bridge.ts src/proxy/sub-input-replicator.ts src/proxy/ws-bridge.ts src/runtime/allocator.ts src/runtime/browser-auth-retry.ts src/runtime/browser-launch-error.ts src/runtime/cdp-client.ts src/runtime/display-claim-registry.ts src/runtime/native-context-config-client.ts src/runtime/port-utils.ts src/runtime/process-utils.ts src/runtime/profile-runtime-manager.interface.ts src/runtime/profile-runtime-manager.ts src/runtime/runtime-cdp-router.interface.ts src/runtime/runtime-cdp-router.ts src/runtime/runtime-context-manager.ts src/runtime/runtime-display-slot-pool.ts src/runtime/runtime-host-manager.interface.ts src/runtime/runtime-host-manager.ts src/runtime/runtime-host-scheduler.ts src/runtime/runtime-lease-manager.ts src/runtime/runtime-native-display.ts src/runtime/sync-manager.ts src/runtime/viewer-cursor-hub.ts scripts/build-typescript.mjs test-scripts/verify-typescript-foundation.mjs test-scripts/test-display-claim-registry.mjs test-scripts/test-fs-utils.mjs test-scripts/test-http-utils.mjs test-scripts/test-port-utils.mjs test-scripts/test-presence-service.mjs test-scripts/test-logger.mjs test-scripts/test-process-utils.mjs test-scripts/test-cdp-client.mjs test-scripts/test-config-api-service.mjs test-scripts/test-settings-repository.mjs test-scripts/test-auth-middleware.mjs test-scripts/test-proxies-repository.mjs test-scripts/test-cdp-proxy.mjs test-scripts/test-remote-input-bridges.mjs test-scripts/test-proxy-routes-contract.mjs test-scripts/test-setup-routes-contract.mjs test-scripts/test-profiles-repository-contract.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "node scripts/build-typescript.mjs",
+    "verify:typescript": "node test-scripts/verify-typescript-foundation.mjs"
+  },
   "exports": {
-    "./server": "./src/server.js",
-    "./app": "./src/app.js",
-    "./context": "./src/context.js",
-    "./database": "./src/database.js",
-    "./modules/external/externalApi.contract": "./src/modules/external/externalApi.contract.js",
-    "./modules/profiles/profiles.service": "./src/modules/profiles/profiles.service.js",
-    "./runtime/sync-manager": "./src/runtime/sync-manager.js",
-    "./utils/fs": "./src/utils/fs.js",
-    "./utils/logger": "./src/utils/logger.js"
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
+    "./context": {
+      "types": "./dist/context.d.ts",
+      "default": "./dist/context.js"
+    },
+    "./database": {
+      "types": "./dist/database.d.ts",
+      "default": "./dist/database.js"
+    },
+    "./db/database-value": {
+      "types": "./dist/db/database-value.d.ts",
+      "default": "./dist/db/database-value.js"
+    },
+    "./modules/external/externalApi.contract": {
+      "types": "./dist/modules/external/externalApi.contract.d.ts",
+      "default": "./dist/modules/external/externalApi.contract.js"
+    },
+    "./modules/mcp/mcp.errors": {
+      "types": "./dist/modules/mcp/mcp.errors.d.ts",
+      "default": "./dist/modules/mcp/mcp.errors.js"
+    },
+    "./modules/mcp/mcp.interface": {
+      "types": "./dist/modules/mcp/mcp.interface.d.ts",
+      "default": "./dist/modules/mcp/mcp.interface.js"
+    },
+    "./modules/mcp/mcp.routes": {
+      "types": "./dist/modules/mcp/mcp.routes.d.ts",
+      "default": "./dist/modules/mcp/mcp.routes.js"
+    },
+    "./modules/mcp/mcp.server": {
+      "types": "./dist/modules/mcp/mcp.server.d.ts",
+      "default": "./dist/modules/mcp/mcp.server.js"
+    },
+    "./modules/mcp/mcpApiKey.routes": {
+      "types": "./dist/modules/mcp/mcpApiKey.routes.d.ts",
+      "default": "./dist/modules/mcp/mcpApiKey.routes.js"
+    },
+    "./modules/mcp/auth/mcpCredential": {
+      "types": "./dist/modules/mcp/auth/mcpCredential.d.ts",
+      "default": "./dist/modules/mcp/auth/mcpCredential.js"
+    },
+    "./modules/mcp/services/mcpApiKey.service": {
+      "types": "./dist/modules/mcp/services/mcpApiKey.service.d.ts",
+      "default": "./dist/modules/mcp/services/mcpApiKey.service.js"
+    },
+    "./modules/mcp/security/mcpSessionStore": {
+      "types": "./dist/modules/mcp/security/mcpSessionStore.d.ts",
+      "default": "./dist/modules/mcp/security/mcpSessionStore.js"
+    },
+    "./modules/mcp/worker-browser-invoker": {
+      "types": "./dist/modules/mcp/worker-browser-invoker.d.ts",
+      "default": "./dist/modules/mcp/worker-browser-invoker.js"
+    },
+    "./modules/mcp/worker-mcp-router": {
+      "types": "./dist/modules/mcp/worker-mcp-router.d.ts",
+      "default": "./dist/modules/mcp/worker-mcp-router.js"
+    },
+    "./modules/profiles/profiles.service": {
+      "types": "./dist/modules/profiles/profiles.service.d.ts",
+      "default": "./dist/modules/profiles/profiles.service.js"
+    },
+    "./runtime/profile-runtime-manager": {
+      "types": "./dist/runtime/profile-runtime-manager.d.ts",
+      "default": "./dist/runtime/profile-runtime-manager.js"
+    },
+    "./runtime/runtime-host-manager": {
+      "types": "./dist/runtime/runtime-host-manager.d.ts",
+      "default": "./dist/runtime/runtime-host-manager.js"
+    },
+    "./runtime/sync-manager": {
+      "types": "./dist/runtime/sync-manager.d.ts",
+      "default": "./dist/runtime/sync-manager.js"
+    },
+    "./utils/fs": {
+      "types": "./dist/utils/fs.d.ts",
+      "default": "./dist/utils/fs.js"
+    },
+    "./utils/logger": {
+      "types": "./dist/utils/logger.d.ts",
+      "default": "./dist/utils/logger.js"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
   },
   "dependencies": {
-    "@scalar/express-api-reference": "^0.8.48",
+    "@botzvn/browser-tool-contracts": "workspace:*",
     "@botzvn/utils": "workspace:*",
-    "@novnc/novnc": "^1.5.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@scalar/express-api-reference": "^0.8.48",
     "better-sqlite3": "^12.10.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "https-proxy-agent": "^7.0.6",
+    "jsonwebtoken": "^9.0.3",
     "knex": "^3.1.0",
     "nanoid": "^5.0.7",
     "pg": "^8.13.1",
@@ -29,6 +120,7 @@
     "pino-pretty": "^13.1.3",
     "socks-proxy-agent": "^8.0.5",
     "uuid": "^11.0.5",
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "zod": "^4.3.6"
   }
 }
