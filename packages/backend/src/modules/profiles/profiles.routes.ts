@@ -108,6 +108,14 @@ function getPublicHttpScheme(req: ProfileRequest): 'http' | 'https' {
 
 
 async function fetchCdpJson(runtimeManager: RuntimeManagerLike, profileId: string, path: string): Promise<unknown> {
+  const manager = runtimeManager as RuntimeManagerLike & {
+    getProfileCdpJson?: (id: string, subpath: string) => Promise<unknown>;
+  };
+
+  if (typeof manager.getProfileCdpJson === 'function') {
+    return manager.getProfileCdpJson(profileId, path);
+  }
+
   const runtime = runtimeManager.get(profileId);
   if (!runtime || !runtime.cdpUrl) {
     const error = Object.assign(new Error('Profile CDP endpoint is not available'), { statusCode: 404 });

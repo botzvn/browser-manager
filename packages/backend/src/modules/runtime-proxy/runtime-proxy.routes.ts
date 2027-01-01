@@ -2,6 +2,7 @@ import express from 'express';
 
 import { asyncHandler } from '../../utils/http.js';
 import { buildBotzvnConfigFromProfile } from '../../runtime/worker-runtime-client.js';
+import { stripChromiumManagedFingerprintFields } from '../profiles/profiles.service.js';
 
 import type { Request, RequestHandler, Response, Router } from 'express';
 import type { WorkersRepository } from '../workers/workers.repository.js';
@@ -361,7 +362,10 @@ export function createRuntimeProxyRoutes(options: CreateRuntimeProxyRoutesOption
 
           const baseFp =
             profile.fingerprint && typeof profile.fingerprint === 'object'
-              ? (profile.fingerprint as Record<string, unknown>)
+              ? (stripChromiumManagedFingerprintFields(profile.fingerprint as Record<string, unknown>) as Record<
+                  string,
+                  unknown
+                >)
               : null;
 
           if (baseFp && !existingOverride.fingerprint) {

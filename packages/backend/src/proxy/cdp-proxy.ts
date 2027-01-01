@@ -34,6 +34,20 @@ function rejectUpgrade(socket: UpgradeSocket, status: number, reason: string): v
 }
 
 
+const MAX_CONNECTING_QUEUE_ITEMS = 512;
+const MAX_CONNECTING_QUEUE_BYTES = 4 * 1024 * 1024;
+const MAX_WS_BUFFERED_BYTES = 16 * 1024 * 1024;
+
+
+function getFrameByteLength(data: unknown): number {
+  if (Buffer.isBuffer(data)) return data.byteLength;
+  if (typeof data === 'string') return Buffer.byteLength(data);
+  if (data instanceof ArrayBuffer) return data.byteLength;
+  if (ArrayBuffer.isView(data)) return data.byteLength;
+  return 0;
+}
+
+
 export class CdpWsBridge {
   private readonly runtimeManager: WorkerRuntimeClient | null;
   private readonly wss = new WebSocketServer({ noServer: true });
@@ -93,14 +107,20 @@ export class CdpWsBridge {
 
     const upstreamWs = new WebSocket(targetUrl, { headers });
     const pending: Array<{ data: ArrayBuffer | Buffer | string; isBinary: boolean }> = [];
+    let pendingBytes = 0;
     let closed = false;
 
-    const closeBoth = (): void => {
+    const closeBoth = (code = 1000, reason?: string): void => {
       if (closed) return;
       closed = true;
       pending.length = 0;
-      if (clientWs.readyState === WebSocket.OPEN || clientWs.readyState === WebSocket.CONNECTING) clientWs.close();
-      if (upstreamWs.readyState === WebSocket.OPEN || upstreamWs.readyState === WebSocket.CONNECTING) upstreamWs.close();
+      pendingBytes = 0;
+      if (clientWs.readyState === WebSocket.OPEN || clientWs.readyState === WebSocket.CONNECTING) {
+        clientWs.close(code, reason);
+      }
+      if (upstreamWs.readyState === WebSocket.OPEN || upstreamWs.readyState === WebSocket.CONNECTING) {
+        upstreamWs.close();
+      }
     };
 
     upstreamWs.on('open', () => {
@@ -109,29 +129,44 @@ export class CdpWsBridge {
           upstreamWs.send(item.data, { binary: item.isBinary });
         }
       }
+      pendingBytes = 0;
     });
 
     upstreamWs.on('message', (data, isBinary) => {
-      if (clientWs.readyState === WebSocket.OPEN) {
-        clientWs.send(data, { binary: isBinary });
+      if (clientWs.readyState !== WebSocket.OPEN) return;
+      if ((clientWs.bufferedAmount ?? 0) >= MAX_WS_BUFFERED_BYTES) {
+        closeBoth(1009, 'CDP client buffer overflow');
+        return;
       }
+      clientWs.send(data, { binary: isBinary });
     });
 
     clientWs.on('message', (data, isBinary) => {
+      if (closed) return;
       if (upstreamWs.readyState === WebSocket.OPEN) {
+        if ((upstreamWs.bufferedAmount ?? 0) >= MAX_WS_BUFFERED_BYTES) {
+          closeBoth(1009, 'CDP target buffer overflow');
+          return;
+        }
         upstreamWs.send(data, { binary: isBinary });
       } else if (upstreamWs.readyState === WebSocket.CONNECTING) {
+        const frameBytes = getFrameByteLength(data);
+        if (pending.length >= MAX_CONNECTING_QUEUE_ITEMS || pendingBytes + frameBytes > MAX_CONNECTING_QUEUE_BYTES) {
+          closeBoth(1009, 'CDP connecting queue overflow');
+          return;
+        }
+        pendingBytes += frameBytes;
         pending.push({ data, isBinary });
       }
     });
 
     upstreamWs.on('error', (error) => {
       logger.warn(`[CdpWsBridge] Upstream error: ${error.message}`);
-      closeBoth();
+      closeBoth(1011, 'CDP target error');
     });
 
-    clientWs.on('error', closeBoth);
-    upstreamWs.on('close', closeBoth);
-    clientWs.on('close', closeBoth);
+    clientWs.on('error', () => closeBoth(1011));
+    upstreamWs.on('close', () => closeBoth(1000));
+    clientWs.on('close', () => closeBoth(1000));
   }
 }

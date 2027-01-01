@@ -2,6 +2,10 @@ import { AppError } from '../errors.js';
 import { logger as getLogger } from '../utils/logger.js';
 import { probeBrowserWorker } from '../modules/workers/workers.service.js';
 import { stripChromiumManagedFingerprintFields } from '../modules/profiles/profiles.service.js';
+import { isBlockMediaMode, normalizeBlockedUrls } from '../modules/profiles/profiles.service.js';
+import { normalizeMediaSavingMode, normalizeMemoryMode } from '../modules/profiles/profiles.service.js';
+import { normalizeRenderingMode, normalizeRenderingStrategy } from '../modules/profiles/profiles.service.js';
+import { normalizeResourceSavingMode, normalizeTimerThrottlingMode } from '../modules/profiles/profiles.service.js';
 
 import type { ProfileData } from '../modules/profiles/profiles.interface.js';
 import type { WorkerHealthResult } from '../modules/workers/workers.interface.js';
@@ -47,6 +51,72 @@ export function buildBotzvnConfigFromProfile(profile: WorkerProfileInput): strin
   if (proxy) configPayload.proxy = proxy;
 
   return JSON.stringify(configPayload);
+}
+
+
+function buildBotzvnRuntimeConfig(profile: WorkerProfileInput): string {
+  const settings =
+    profile.settings && typeof profile.settings === 'object' && !Array.isArray(profile.settings)
+      ? (profile.settings as Record<string, unknown>)
+      : {};
+
+  const mediaSavingMode = normalizeMediaSavingMode(profile.mediaSavingMode ?? settings.mediaSavingMode);
+  const resourceSaving: Record<string, unknown> = { mediaSavingMode };
+
+  if (isBlockMediaMode(mediaSavingMode)) {
+    resourceSaving.mediaSavingMode = 'block-media';
+    const customPatterns = normalizeBlockedUrls(profile.blockedUrls ?? settings.blockedUrls);
+    if (customPatterns.length > 0 && mediaSavingMode !== 'block-media-default') {
+      resourceSaving.blockedUrls = [...new Set(customPatterns)];
+    }
+  }
+
+  return JSON.stringify({ resource_saving: resourceSaving });
+}
+
+
+function buildProfileLaunchArgs(profile: WorkerProfileInput): string[] {
+  const args: string[] = [];
+
+  const settings =
+    profile.settings && typeof profile.settings === 'object' && !Array.isArray(profile.settings)
+      ? (profile.settings as Record<string, unknown>)
+      : {};
+
+  const resourceSavingMode = normalizeResourceSavingMode(profile.resourceSavingMode ?? settings.resourceSavingMode);
+  args.push(`--botzvn-resource-saving-mode=${resourceSavingMode}`);
+
+  const renderingMode = normalizeRenderingMode(profile.renderingMode ?? settings.renderingMode);
+  if (renderingMode !== 'inherit') args.push(`--botzvn-rendering-mode=${renderingMode}`);
+
+  args.push(
+    `--botzvn-rendering-strategy=${normalizeRenderingStrategy(profile.renderingStrategy ?? settings.renderingStrategy)}`,
+  );
+
+  const memoryMode = normalizeMemoryMode(profile.memoryMode ?? settings.memoryMode);
+  args.push(`--botzvn-memory-mode=${memoryMode === 'inherit' ? 'off' : memoryMode}`);
+
+  const mediaSavingMode = normalizeMediaSavingMode(profile.mediaSavingMode ?? settings.mediaSavingMode);
+  if (mediaSavingMode === 'block-autoplay' || isBlockMediaMode(mediaSavingMode)) {
+    args.push('--autoplay-policy=user-gesture-required');
+  }
+
+  const timerThrottlingMode = normalizeTimerThrottlingMode(profile.timerThrottlingMode ?? settings.timerThrottlingMode);
+  if (timerThrottlingMode !== 'off') args.push(`--botzvn-timer-throttling=${timerThrottlingMode}`);
+
+  const rawStartup = Array.isArray(profile.launchArgs)
+    ? profile.launchArgs
+    : Array.isArray(settings.startupArgs)
+      ? settings.startupArgs
+      : [];
+
+  for (const item of rawStartup) {
+    if (typeof item === 'string' && item.trim().startsWith('--')) {
+      args.push(item.trim());
+    }
+  }
+
+  return args;
 }
 
 export interface WorkerViewerInfo {
@@ -204,8 +274,8 @@ export class WorkerRuntimeClient {
     const target = endpoint ?? { id: 'default', token: this.token, url: this.requireWorkerUrl() };
 
     const res = await fetch(`${target.url}${pathname}`, {
-      headers: this.buildHeaders(target.token),
       method,
+      headers: this.buildHeaders(target.token),
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
 
@@ -278,6 +348,35 @@ export class WorkerRuntimeClient {
     if (!launchContext.botzvnConfig) {
       const profileConfig = buildBotzvnConfigFromProfile(profile);
       if (profileConfig) launchContext.botzvnConfig = profileConfig;
+    }
+
+    if (!launchContext.botzvnRuntimeConfig) {
+      launchContext.botzvnRuntimeConfig = buildBotzvnRuntimeConfig(profile);
+    }
+
+    const profileLaunchArgs = buildProfileLaunchArgs(profile);
+    if (profileLaunchArgs.length > 0) {
+      const existingArgs = Array.isArray(launchContext.launchArgs) ? (launchContext.launchArgs as string[]) : [];
+      const merged = [...existingArgs];
+      for (const arg of profileLaunchArgs) {
+        if (!merged.includes(arg)) merged.push(arg);
+      }
+      launchContext.launchArgs = merged;
+    }
+
+    const settings =
+      profile.settings && typeof profile.settings === 'object' && !Array.isArray(profile.settings)
+        ? (profile.settings as Record<string, unknown>)
+        : {};
+
+    const resourceSavingMode = normalizeResourceSavingMode(profile.resourceSavingMode ?? settings.resourceSavingMode);
+    if (resourceSavingMode !== 'off') {
+      const existingExtra =
+        launchContext.extraEnv && typeof launchContext.extraEnv === 'object'
+          ? (launchContext.extraEnv as Record<string, string>)
+          : {};
+
+      launchContext.extraEnv = { ...existingExtra, BOTZVN_RESOURCE_SAVING_MODE: resourceSavingMode };
     }
 
     const fingerprint =
@@ -414,6 +513,13 @@ export class WorkerRuntimeClient {
   async cleanupAll(): Promise<void> {
     this.running.clear();
     this.profileWorkerMap.clear();
+  }
+
+  async getProfileCdpJson(profileId: string, subpath: string): Promise<unknown> {
+    const endpoint = await this.resolveEndpoint(profileId);
+    const normalizedPath = subpath.startsWith('/') ? subpath : `/${subpath}`;
+
+    return this.requestJson<unknown>('GET', `/v1/profiles/${encodeURIComponent(profileId)}/cdp${normalizedPath}`, undefined, endpoint);
   }
 
   async getProfileCookies(profileId: string): Promise<Array<Record<string, unknown>>> {
