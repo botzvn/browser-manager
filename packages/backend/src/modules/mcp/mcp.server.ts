@@ -1,50 +1,51 @@
+import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 
 import { logMcpAction } from './security/mcpAudit.js';
-import { createMcpAdminTools } from './mcp.registry.js';
 import { McpError, wrapToMcpError } from './mcp.errors.js';
 import { hasPermission } from '../../common/permissions.js';
 import { mcpRateLimiter } from './security/mcpRateLimiter.js';
 import { createBrowserMcpTools } from './tools/browser.tools.js';
 
-import type { McpAdminToolsOptions } from './mcp.registry.js';
 import type { McpToolArguments, McpToolDefinition, McpToolExtra } from './mcp.interface.js';
 import type { McpBrowserToolInvoker, McpGlobalState, McpSessionContext } from './mcp.interface.js';
 
-export type McpToolsetMode = 'all' | 'admin' | 'browser';
-
 export interface CreateMcpServerOptions {
-  adminToolsOptions?: McpAdminToolsOptions | undefined;
   defaultSessionContext?: (() => McpSessionContext | undefined) | McpSessionContext | undefined;
   enrichAuthStatus?: ((sessionContext: McpSessionContext) => Promise<Record<string, unknown> | null>) | undefined;
   invokeBrowserTool?: McpBrowserToolInvoker | undefined;
-  toolset?: McpToolsetMode | undefined;
 }
 
 
-export function parseMcpToolsetMode(raw: unknown): McpToolsetMode {
-  const normalized = String(raw || 'all').trim().toLowerCase();
-  if (normalized === 'browser' || normalized === 'admin' || normalized === 'all') {
-    return normalized;
-  }
-  return 'all';
+/**
+ * Evaluates tool authorization while bridging existing DB `mcp_api_keys` rows
+ * that only carry `browser:start` (remove once all stored keys migrate to granular scopes).
+ */
+export function hasToolPermission(permissions: readonly string[] | undefined, required: string): boolean {
+  const perms = permissions || [];
+  if (hasPermission(perms, required)) return true;
+  if (required.startsWith('browser:') && hasPermission(perms, 'browser:start')) return true;
+  return false;
 }
 
 
-function resolveToolsForToolset(options: CreateMcpServerOptions): McpToolDefinition[] {
-  const toolset = options.toolset ?? 'all';
-  const adminTools = createMcpAdminTools(options.adminToolsOptions);
-  if (toolset === 'admin') return adminTools;
+/**
+ * Strips non-essential JSON Schema boilerplate (`$schema`) to keep MCP `tools/list` lean.
+ */
+export function stripSchemaBoilerplate(schema: Record<string, unknown>): Record<string, unknown> {
+  const { $schema: _ignored, ...rest } = schema;
+  return rest;
+}
 
-  const browserTools = options.invokeBrowserTool
-    ? createBrowserMcpTools({
-        enrichAuthStatus: options.enrichAuthStatus,
-        invokeBrowserTool: options.invokeBrowserTool,
-      })
-    : [];
 
-  if (toolset === 'browser') return browserTools;
-  return [...browserTools, ...adminTools];
+function resolveBrowserTools(options: CreateMcpServerOptions): McpToolDefinition[] {
+  if (!options.invokeBrowserTool) return [];
+
+  return createBrowserMcpTools({
+    enrichAuthStatus: options.enrichAuthStatus,
+    invokeBrowserTool: options.invokeBrowserTool,
+  });
 }
 
 
@@ -62,19 +63,22 @@ function getSessionContext(
 
 
 /**
- * Unified Core MCP server factory supporting selectable toolsets:
- * - `browser`: 8 canonical `browser_*` tools backed by `invokeBrowserTool`
- * - `admin`: profile/group/proxy management tools calling the local API
- * - `all`: combined (default)
+ * Unified Core MCP server exposing the 8 canonical `browser_*` tools backed by `invokeBrowserTool`.
  */
 export function createMcpServer(options: CreateMcpServerOptions = {}): McpServer {
-  const toolset = options.toolset ?? 'all';
-  const tools = resolveToolsForToolset(options);
+  const tools = resolveBrowserTools(options);
 
   const server = new McpServer({
-    name: toolset === 'browser' ? 'BotZVN Browser' : 'BotZVN Manager',
+    name: 'BotZVN Browser',
     version: '1.0.0',
   });
+
+  const wireTools = tools.map((tool) => ({
+    description: tool.description,
+    inputSchema: stripSchemaBoilerplate(z.toJSONSchema(z.object(tool.schema)) as Record<string, unknown>),
+    name: tool.name,
+    permission: tool.permission,
+  }));
 
   for (const tool of tools) {
     server.registerTool(
@@ -85,17 +89,30 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): McpServer
       },
       async (args: McpToolArguments, extra: McpToolExtra) => {
         const sessionContext = getSessionContext(extra, options.defaultSessionContext);
+        const profileId = typeof args['profileId'] === 'string' ? args['profileId'] : undefined;
+        const serverId = typeof args['serverId'] === 'string' ? args['serverId'] : undefined;
 
         try {
           mcpRateLimiter.checkLimit(sessionContext.userId);
         } catch (error: unknown) {
           const message = error instanceof Error ? error.message : 'Rate limit exceeded';
-          logMcpAction({ action: 'tool_call_rate_limited', sessionContext, status: 'denied', toolName: tool.name });
+
+          logMcpAction({
+            profileId,
+            serverId,
+            sessionContext,
+            action: 'tool_call_rate_limited',
+            status: 'denied',
+            toolName: tool.name,
+          });
+
           throw new McpError(-32005, message);
         }
 
-        if (!hasPermission(sessionContext.permissions || [], tool.permission)) {
+        if (!hasToolPermission(sessionContext.permissions, tool.permission)) {
           logMcpAction({
+            profileId,
+            serverId,
             sessionContext,
             action: 'tool_call',
             status: 'denied',
@@ -108,12 +125,23 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): McpServer
 
         try {
           const result = await tool.handler(args, sessionContext);
-          logMcpAction({ action: 'tool_call', sessionContext, status: 'success', toolName: tool.name });
+
+          logMcpAction({
+            profileId,
+            serverId,
+            sessionContext,
+            action: 'tool_call',
+            status: 'success',
+            toolName: tool.name,
+          });
+
           return result;
         } catch (error: unknown) {
           const message = error instanceof Error ? error.message : String(error);
 
           logMcpAction({
+            profileId,
+            serverId,
             sessionContext,
             action: 'tool_call',
             status: 'error',
@@ -126,6 +154,28 @@ export function createMcpServer(options: CreateMcpServerOptions = {}): McpServer
       },
     );
   }
+
+  server.server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const resolvedFallback =
+      typeof options.defaultSessionContext === 'function'
+        ? options.defaultSessionContext()
+        : options.defaultSessionContext;
+
+    const sessionContext = resolvedFallback || (globalThis as McpGlobalState).MCP_SESSION_CONTEXT;
+    const permissions = sessionContext?.permissions;
+
+    const visibleTools = permissions
+      ? wireTools.filter((tool) => hasToolPermission(permissions, tool.permission))
+      : wireTools;
+
+    return {
+      tools: visibleTools.map(({ description, inputSchema, name }) => ({
+        description,
+        inputSchema,
+        name,
+      })),
+    };
+  });
 
   return server;
 }

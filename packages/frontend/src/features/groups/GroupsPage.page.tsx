@@ -137,16 +137,16 @@ export function GroupsPage() {
             {/* Data table - card has p-0, table uses its own internal inset padding pl-6/pr-6 */}
             <Table>
               <TableHeader>
-                <TableRow className="border-b border-slate-200/60 bg-slate-50/70 hover:bg-slate-50/70 dark:border-slate-700/50 dark:bg-slate-800/60">
-                  <TableHead className="text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("name")}</TableHead>
-                  <TableHead className="text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("description")}</TableHead>
-                  <TableHead className="text-center text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("profileCount")}</TableHead>
-                  <TableHead className="text-right text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("actions")}</TableHead>
+                <TableRow className="border-0 bg-slate-100/80 shadow-[0_1px_0_0_rgba(15,23,42,0.05)] hover:bg-slate-100/80 dark:bg-slate-800/70 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.06)]">
+                  <TableHead className="h-9 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("name")}</TableHead>
+                  <TableHead className="h-9 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("description")}</TableHead>
+                  <TableHead className="h-9 text-center text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("profileCount")}</TableHead>
+                  <TableHead className="h-9 text-right text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">{t("actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {groups.map((g) => (
-                  <TableRow className="border-b border-slate-100/80 transition-colors hover:bg-slate-50/60 dark:border-slate-700/30 dark:hover:bg-slate-700/30" key={g.id}>
+                  <TableRow className="border-0 shadow-[0_1px_0_0_rgba(15,23,42,0.035)] transition-colors hover:bg-slate-50/80 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.03)] dark:hover:bg-slate-800/50" key={g.id}>
                     {/* Name column - uses inherited pl-6 from TableCell first:pl-6 */}
                     <TableCell>
                       <div className="flex items-center gap-3">

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { stripStaticLicenseTokenPrefix } from '@botzvn/utils';
 
 import { config } from '../config.js';
 import { AppError } from '../errors.js';
@@ -19,6 +19,7 @@ import { NativeContextConfigClient } from './native-context-config-client.js';
 import { spawnLogged, stopProcessTree, waitForProcessExit } from './process-utils.js';
 import { buildBrowserLaunchArgs, resolveLaunchOrigin } from './runtime-host-manager.js';
 import { assertExecutable, pauseProcessTree, resumeProcessTree } from './process-utils.js';
+import { applyDelegatedAuthEnv, extractDelegatedLaunchAuth } from './browser-auth-retry.js';
 import { stripChromiumManagedFingerprintFields } from '../modules/profiles/profiles.service.js';
 import { isBlockMediaMode, normalizeMediaSavingMode } from '../modules/profiles/profiles.service.js';
 import { normalizeMemoryMode, normalizeResourceSavingMode } from '../modules/profiles/profiles.service.js';
@@ -2920,8 +2921,6 @@ export class ProfileRuntimeManager {
       );
     }
 
-    const { execFile } = await import('node:child_process');
-
     await new Promise<void>((resolve) => {
       execFile('setxkbmap', ['-display', `:${runtime.display}`, '-layout', 'us'], { env: process.env }, () =>
         resolve(),
@@ -3069,9 +3068,7 @@ export class ProfileRuntimeManager {
           token: resolvedEntitlement,
         };
 
-    const token = stripStaticLicenseTokenPrefix(
-      typeof entitlement.token === 'string' ? entitlement.token : String(entitlement.token ?? ''),
-    );
+    const token = String(entitlement.token ?? '').trim();
 
     if (!token) {
       throw new AppError(
@@ -3081,10 +3078,12 @@ export class ProfileRuntimeManager {
       );
     }
 
+    const delegatedAuth = extractDelegatedLaunchAuth(entitlement.delegatedAuth);
     runtime.botzvnToken = token;
 
     runtime.launchEntitlement = {
-      refreshable: entitlement.refreshable === true,
+      ...(delegatedAuth ? { delegatedAuth } : {}),
+      refreshable: entitlement.refreshable === true && !delegatedAuth,
       source: typeof entitlement.source === 'string' ? entitlement.source : 'unknown',
     };
 
@@ -3188,13 +3187,8 @@ export class ProfileRuntimeManager {
       ...getBrowserPerformanceEnv(profile.resourceSavingMode),
       TZ: parsedConfig?.timezone?.value || config.tz,
     };
-    delete childEnv.BOTZVN_AUTH_CERT;
-    delete childEnv.BOTZVN_AUTH_URL;
-    delete childEnv.BOTZVN_LAUNCH_GRANT;
-    delete childEnv.BOTZVN_LEASE_TOKEN;
-    delete childEnv.BOTZVN_OFFLINE_RESERVATION;
-    delete childEnv.BOTZVN_REVOCATION_BUNDLE;
-    delete childEnv.BOTZVN_WORKER_POP_KEY_PATH;
+
+    applyDelegatedAuthEnv(childEnv, runtime.launchEntitlement?.delegatedAuth);
 
     runtime.browser = await spawnLogged(config.botzvnPath, args, {
       logPath,

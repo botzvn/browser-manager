@@ -26,7 +26,6 @@ COPY apps/api/package.json ./apps/api/package.json
 COPY packages/backend/package.json ./packages/backend/package.json
 COPY packages/browser-tool-contracts/package.json ./packages/browser-tool-contracts/package.json
 COPY packages/frontend/package.json ./packages/frontend/package.json
-COPY packages/utils/package.json ./packages/utils/package.json
 
 RUN apt-get update -qq \
     && apt-get install -y --no-install-recommends python3 make g++ \
@@ -38,7 +37,6 @@ COPY apps/web ./apps/web
 COPY packages/frontend ./packages/frontend
 COPY packages/backend/src ./packages/backend/src
 COPY packages/browser-tool-contracts ./packages/browser-tool-contracts
-COPY packages/utils/src ./packages/utils/src
 COPY apps/api/src/server.js ./apps/api/src/server.js
 
 RUN pnpm --filter @botzvn/browser-tool-contracts build

@@ -102,12 +102,12 @@ export function SystemStorageIndicator() {
           <button
             type="button"
             className={cn(
-              "group relative flex h-9 items-center gap-2 rounded-lg px-2.5 text-xs font-medium transition-all duration-200 focus:outline-none",
+              "group relative flex h-8 items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium shadow-none transition-colors focus:outline-none",
               isCritical
-                ? "border border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
+                ? "bg-rose-500/10 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
                 : isWarning
-                  ? "border border-amber-500/40 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
-                  : "border border-border bg-card text-foreground hover:bg-muted shadow-outline",
+                  ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/15 dark:text-amber-400"
+                  : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700",
             )}
             title={
               disk
@@ -119,33 +119,16 @@ export function SystemStorageIndicator() {
       >
         <span className="relative flex items-center justify-center">
           {isCritical ? (
-            <AlertOctagon className="h-4 w-4 animate-bounce text-destructive" />
+            <AlertOctagon className="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" />
           ) : isWarning ? (
-            <AlertTriangle className="h-4 w-4 text-amber-500" />
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
           ) : (
-            <HardDrive className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
-          )}
-
-          {(isWarning || isCritical) && (
-            <span className="absolute -top-1 -right-1 flex h-2 w-2">
-              <span
-                className={cn(
-                  "absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping",
-                  isCritical ? "bg-destructive/80" : "bg-amber-400",
-                )}
-              />
-              <span
-                className={cn(
-                  "relative inline-flex h-2 w-2 rounded-full",
-                  isCritical ? "bg-destructive" : "bg-amber-500",
-                )}
-              />
-            </span>
+            <HardDrive className="h-3.5 w-3.5 text-slate-500 transition-colors group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200" />
           )}
         </span>
 
         {disk ? (
-          <span className="flex items-center gap-1.5 font-mono tabular-nums">
+          <span className="flex items-center gap-1.5 tabular-nums">
             <span className="hidden sm:inline">
               {isCritical
                 ? `${usedPercent}% ${t("system.critical", "Critical")}`
@@ -156,23 +139,30 @@ export function SystemStorageIndicator() {
             <span className="inline sm:hidden">{`${usedPercent}%`}</span>
           </span>
         ) : (
-          <span className="hidden sm:inline font-mono tabular-nums text-muted-foreground">--</span>
+          <span className="hidden tabular-nums text-slate-400 sm:inline">--</span>
         )}
       </PopoverTrigger>
 
-      <PopoverContent align="end" sideOffset={8} className="w-80 p-4 sm:w-92 shadow-dropdown border-border bg-popover text-popover-foreground">
+      <PopoverContent align="end" sideOffset={8} className="shadow-dropdown bg-popover text-popover-foreground w-80 rounded-2xl border-0 p-4 sm:w-92">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border pb-3">
+        <div className="flex items-center justify-between border-b border-border/40 pb-3">
           <div className="flex items-center gap-2">
-            <HardDrive className="h-4 w-4 text-muted-foreground" />
-            <h4 className="font-semibold text-foreground text-sm">
+            <HardDrive className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+            <h4 className="text-foreground text-sm font-semibold">
               {t("system.status", "System Status")}
             </h4>
           </div>
           <div className="flex items-center gap-1.5">
             <Badge
-              variant={isCritical ? "destructive" : isWarning ? "secondary" : "outline"}
-              className="text-[11px] font-medium"
+              variant="secondary"
+              className={cn(
+                "border-0 px-2 py-0.5 text-[11px] font-medium shadow-none",
+                isCritical
+                  ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                  : isWarning
+                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+              )}
             >
               {isCritical
                 ? t("system.critical", "Critical")
@@ -183,7 +173,7 @@ export function SystemStorageIndicator() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              className="h-7 w-7 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
               onClick={() => loadData()}
               disabled={loading}
               title={t("common.refresh", "Refresh")}
@@ -205,12 +195,12 @@ export function SystemStorageIndicator() {
           </div>
 
           {/* Progress bar */}
-          <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
+          <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
             <div
               className={cn(
                 "h-full rounded-full transition-all duration-500",
                 isCritical
-                  ? "bg-destructive"
+                  ? "bg-rose-500"
                   : isWarning
                     ? "bg-amber-500"
                     : "bg-primary",
@@ -230,9 +220,9 @@ export function SystemStorageIndicator() {
         </div>
 
         {/* Secondary Metrics (RAM & CPU) */}
-        <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-border pt-3">
-          <div className="rounded-lg border border-border bg-muted/40 p-2">
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="mt-3.5 grid grid-cols-2 gap-2">
+          <div className="rounded-xl border-0 bg-slate-100/70 p-2.5 shadow-none dark:bg-slate-800/50">
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
               <Cpu className="h-3 w-3" />
               <span>{t("system.memory", "RAM Memory")}</span>
             </div>
@@ -246,8 +236,8 @@ export function SystemStorageIndicator() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-muted/40 p-2">
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="rounded-xl border-0 bg-slate-100/70 p-2.5 shadow-none dark:bg-slate-800/50">
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
               <Layers className="h-3 w-3" />
               <span>{t("system.profiles", "Profiles")}</span>
             </div>
@@ -266,10 +256,10 @@ export function SystemStorageIndicator() {
         {(isWarning || isCritical) && (
           <div
             className={cn(
-              "mt-3 rounded-lg border p-2.5 text-xs leading-relaxed",
+              "mt-3 rounded-xl border-0 p-2.5 text-xs leading-relaxed shadow-none",
               isCritical
-                ? "border-destructive/30 bg-destructive/10 text-destructive"
-                : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+                ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                : "bg-amber-500/10 text-amber-700 dark:text-amber-300",
             )}
           >
             <div className="flex items-start gap-1.5">
@@ -285,12 +275,12 @@ export function SystemStorageIndicator() {
         )}
 
         {/* Quick Actions Footer */}
-        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border pt-3">
+        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border/40 pt-3">
           {data?.profiles && data.profiles.trash > 0 ? (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
-              className="h-8 text-xs text-destructive hover:bg-destructive/10 shadow-outline"
+              className="h-8 rounded-lg border-0 bg-rose-500/10 text-xs text-rose-600 shadow-none hover:bg-rose-500/15 dark:text-rose-400"
               onClick={handleEmptyTrash}
               disabled={cleaning}
             >
@@ -303,14 +293,14 @@ export function SystemStorageIndicator() {
             </Button>
           ) : (
             <span className="text-[11px] text-muted-foreground">
-              {t("trash.empty", "Thùng rác trống")}
+              {t("trash.empty", "Trash is empty")}
             </span>
           )}
 
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto h-8 text-xs text-foreground hover:bg-muted"
+            className="ml-auto h-8 rounded-lg text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             onClick={() => {
               navigate("/profiles");
               setOpen(false);

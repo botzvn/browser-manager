@@ -38,7 +38,6 @@ mkdir -p "$TEMP_DIR/apps/api"
 mkdir -p "$TEMP_DIR/packages/backend"
 mkdir -p "$TEMP_DIR/packages/frontend"
 mkdir -p "$TEMP_DIR/packages/humanize"
-mkdir -p "$TEMP_DIR/packages/utils"
 
 cp "$PACKAGE_SOURCE" "$TEMP_DIR/package.json"
 if [[ -f "$LOCK_SOURCE" ]]; then
@@ -55,7 +54,6 @@ cp "$PROJECT_ROOT/packages/backend/package.json" "$TEMP_DIR/packages/backend/pac
 cp "$PROJECT_ROOT/packages/frontend/package.json" "$TEMP_DIR/packages/frontend/package.json"
 cp "$PROJECT_ROOT/packages/humanize/package.json" "$TEMP_DIR/packages/humanize/package.json"
 cp "$PROJECT_ROOT/packages/humanize/tsconfig.json" "$TEMP_DIR/packages/humanize/tsconfig.json"
-cp "$PROJECT_ROOT/packages/utils/package.json" "$TEMP_DIR/packages/utils/package.json"
 
 # Generate with the same Node/pnpm family used by the Docker core-build stage.
 # Do not depend on the host Node version: older local Node installations cannot

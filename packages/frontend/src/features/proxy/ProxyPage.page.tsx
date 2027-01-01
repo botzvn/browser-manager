@@ -206,65 +206,65 @@ export function ProxyPage() {
           <PageCard>
             <div className="min-h-[300px] overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="border-b border-slate-200/60 bg-slate-50/70 text-xs font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-700 dark:bg-slate-900/50">
+                <thead className="bg-slate-100/80 text-[11px] font-semibold tracking-wider text-slate-500 uppercase shadow-[0_1px_0_0_rgba(15,23,42,0.05)] dark:bg-slate-800/70 dark:text-slate-400 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.06)]">
                   <tr>
-                    <th className="px-5 py-3.5 first:pl-6 last:pr-6">{t("proxy.protocol", "Protocol")}</th>
-                    <th className="px-5 py-3.5 first:pl-6 last:pr-6">Host:Port</th>
-                    <th className="px-5 py-3.5 first:pl-6 last:pr-6">{t("proxy.auth", "Auth")}</th>
-                    <th className="px-5 py-3.5 first:pl-6 last:pr-6">{t("proxy.geo", "GEO")}</th>
-                    <th className="px-5 py-3.5 first:pl-6 last:pr-6">{t("proxy.status", "Status / Ping")}</th>
-                    <th className="px-5 py-3.5 text-right first:pl-6 last:pr-6">{t("common.actions", "Actions")}</th>
+                    <th className="h-9 px-5 align-middle first:pl-6 last:pr-6">{t("proxy.protocol", "Protocol")}</th>
+                    <th className="h-9 px-5 align-middle first:pl-6 last:pr-6">Host:Port</th>
+                    <th className="h-9 px-5 align-middle first:pl-6 last:pr-6">{t("proxy.auth", "Auth")}</th>
+                    <th className="h-9 px-5 align-middle first:pl-6 last:pr-6">{t("proxy.geo", "GEO")}</th>
+                    <th className="h-9 px-5 align-middle first:pl-6 last:pr-6">{t("proxy.status", "Status / Ping")}</th>
+                    <th className="h-9 px-5 text-right align-middle first:pl-6 last:pr-6">{t("common.actions", "Actions")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100/80 dark:divide-slate-700/30">
+                <tbody>
                   {proxies.map((p) => (
-                    <tr className="transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-700/30" key={p.id}>
-                      <td className="border-b border-slate-100/80 px-5 py-3.5 first:pl-6 last:pr-6 dark:border-slate-700/30">
+                    <tr className="shadow-[0_1px_0_0_rgba(15,23,42,0.035)] transition-colors hover:bg-slate-50/80 dark:shadow-[0_1px_0_0_rgba(255,255,255,0.03)] dark:hover:bg-slate-800/50" key={p.id}>
+                      <td className="px-5 py-3.5 first:pl-6 last:pr-6">
                         <span
                           className={cn(
-                            "rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wider",
-                            p.type.includes("SOCKS") ? "border-amber-200/60 bg-amber-100 text-amber-700" : "border-blue-200/60 bg-blue-100 text-blue-700",
+                            "rounded-full border-0 px-2 py-0.5 text-[10px] font-bold tracking-wider shadow-none",
+                            p.type.includes("SOCKS") ? "bg-amber-500/10 text-amber-700 dark:text-amber-400" : "bg-slate-100/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
                           )}
                         >
                           {p.type}
                         </span>
                       </td>
-                      <td className="border-b border-slate-100/80 px-5 py-3.5 font-mono font-medium text-slate-700 first:pl-6 last:pr-6 dark:border-slate-700/30 dark:text-slate-300">
+                      <td className="px-5 py-3.5 font-mono font-medium text-slate-700 first:pl-6 last:pr-6 dark:text-slate-300">
                         {p.host}:{p.port}
                       </td>
-                      <td className="border-b border-slate-100/80 px-5 py-3.5 text-slate-500 first:pl-6 last:pr-6 dark:border-slate-700/30">
+                      <td className="px-5 py-3.5 text-slate-500 first:pl-6 last:pr-6">
                         {p.username ? (
-                          <span className="flex items-center gap-1.5 text-xs text-emerald-500">
+                          <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
                             <ShieldCheck className="h-3.5 w-3.5" /> {t("proxy.authenticated", "Yes")}
                           </span>
                         ) : (
                           <span className="text-xs text-slate-400">{t("proxy.none", "None")}</span>
                         )}
                       </td>
-                      <td className="border-b border-slate-100/80 px-5 py-3.5 first:pl-6 last:pr-6 dark:border-slate-700/30">
+                      <td className="px-5 py-3.5 first:pl-6 last:pr-6">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                           <Globe className="h-3.5 w-3.5 text-slate-400" />
                           {p.country_code ? p.country_code : "--"}
                         </div>
                       </td>
-                      <td className="border-b border-slate-100/80 px-5 py-3.5 first:pl-6 last:pr-6 dark:border-slate-700/30">
+                      <td className="px-5 py-3.5 first:pl-6 last:pr-6">
                         <div className="flex items-center gap-2">
                           {p.latency === -1 ? (
-                            <span className="flex items-center gap-1 text-xs font-medium text-sky-500">
+                            <span className="flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                               <RefreshCw className="h-3 w-3 animate-spin" /> {t("proxy.checking", "Checking...")}
                             </span>
                           ) : p.status === "DEAD" ? (
-                            <span className="flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-600">{t("proxy.dead", "DEAD")}</span>
+                            <span className="flex items-center gap-1 rounded-full border-0 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-600 shadow-none dark:text-rose-400">{t("proxy.dead", "DEAD")}</span>
                           ) : (
-                            <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-600">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                            <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                               {t("proxy.live", "LIVE")}
                               {p.latency && <span className="ml-1 font-normal text-slate-400">{p.latency}ms</span>}
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="border-b border-slate-100/80 px-5 py-3.5 text-right first:pl-6 last:pr-6 dark:border-slate-700/30">
+                      <td className="px-5 py-3.5 text-right first:pl-6 last:pr-6">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button className="h-8 w-8 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => handleOpenEdit(p)} size="icon" title={t("edit", "Edit")} variant="ghost">
                             <Edit2 className="h-4 w-4" />

@@ -155,11 +155,9 @@ docker run -d \
     mkdir -p node_modules/@botzvn &&
     ln -sfn /repo/packages/backend node_modules/@botzvn/backend &&
     ln -sfn /repo/packages/humanize node_modules/@botzvn/humanize &&
-    ln -sfn /repo/packages/utils node_modules/@botzvn/utils &&
     ln -sfn /repo/packages/agent-contracts node_modules/@botzvn/agent-contracts &&
     mkdir -p /repo/packages/backend/node_modules/@botzvn &&
     ln -sfn /repo/packages/humanize /repo/packages/backend/node_modules/@botzvn/humanize &&
-    ln -sfn /repo/packages/utils /repo/packages/backend/node_modules/@botzvn/utils &&
     ln -sfn /repo/packages/agent-contracts /repo/packages/backend/node_modules/@botzvn/agent-contracts &&
     node ../../scripts/dev-api-watcher.mjs
   "

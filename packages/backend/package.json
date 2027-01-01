@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "eslint src/app.interface.ts src/app.ts src/server.ts src/context.interface.ts src/context.ts src/types/express.d.ts src/config.ts src/database.interface.ts src/database.ts src/common/config.ts src/common/errors.ts src/errors.ts src/common/permissions.ts src/utils/common.ts src/utils/fs.ts src/utils/http.ts src/utils/api-case.ts src/utils/logger.ts src/db/database-case.ts src/middleware/auth.ts src/middleware/db.middleware.ts src/services/config-api.service.ts src/docs/openapi.ts src/modules/external/externalApi.contract.ts src/modules/external/externalApi.routes.ts src/modules/groups/groups.interface.ts src/modules/groups/groups.repository.ts src/modules/groups/groups.routes.ts src/modules/settings/settings.interface.ts src/modules/settings/settings.repository.ts src/modules/proxy/proxy.interface.ts src/modules/proxy/proxies.repository.ts src/modules/proxy/proxy.routes.ts src/modules/presence/presence.interface.ts src/modules/presence/presence.service.ts src/modules/profiles/profiles.constants.ts src/modules/profiles/profiles.contract.ts src/modules/profiles/profiles.repository.ts src/modules/profiles/profiles.routes.ts src/modules/profiles/profiles.service.ts src/modules/runtime/runtime.interface.ts src/modules/runtime/runtime.routes.ts src/modules/setup/setup.routes.ts src/proxy/cdp-document-quiet-gate.ts src/proxy/cdp-proxy.ts src/proxy/clipboard-ws-bridge.ts src/proxy/sub-input-replicator.ts src/proxy/ws-bridge.ts src/runtime/allocator.ts src/runtime/browser-auth-retry.ts src/runtime/browser-launch-error.ts src/runtime/cdp-client.ts src/runtime/display-claim-registry.ts src/runtime/native-context-config-client.ts src/runtime/port-utils.ts src/runtime/process-utils.ts src/runtime/profile-runtime-manager.interface.ts src/runtime/profile-runtime-manager.ts src/runtime/runtime-cdp-router.interface.ts src/runtime/runtime-cdp-router.ts src/runtime/runtime-context-manager.ts src/runtime/runtime-display-slot-pool.ts src/runtime/runtime-host-manager.interface.ts src/runtime/runtime-host-manager.ts src/runtime/runtime-host-scheduler.ts src/runtime/runtime-lease-manager.ts src/runtime/runtime-native-display.ts src/runtime/sync-manager.ts src/runtime/viewer-cursor-hub.ts scripts/build-typescript.mjs test-scripts/verify-typescript-foundation.mjs test-scripts/test-display-claim-registry.mjs test-scripts/test-fs-utils.mjs test-scripts/test-http-utils.mjs test-scripts/test-port-utils.mjs test-scripts/test-presence-service.mjs test-scripts/test-logger.mjs test-scripts/test-process-utils.mjs test-scripts/test-cdp-client.mjs test-scripts/test-config-api-service.mjs test-scripts/test-settings-repository.mjs test-scripts/test-auth-middleware.mjs test-scripts/test-proxies-repository.mjs test-scripts/test-cdp-proxy.mjs test-scripts/test-remote-input-bridges.mjs test-scripts/test-proxy-routes-contract.mjs test-scripts/test-setup-routes-contract.mjs test-scripts/test-profiles-repository-contract.mjs",
+    "lint": "eslint \"src/**/*.ts\" scripts/build-typescript.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "build": "node scripts/build-typescript.mjs",
     "verify:typescript": "node test-scripts/verify-typescript-foundation.mjs"
@@ -90,6 +90,10 @@
       "types": "./dist/runtime/sync-manager.d.ts",
       "default": "./dist/runtime/sync-manager.js"
     },
+    "./utils/api-case": {
+      "types": "./dist/utils/api-case.d.ts",
+      "default": "./dist/utils/api-case.js"
+    },
     "./utils/fs": {
       "types": "./dist/utils/fs.d.ts",
       "default": "./dist/utils/fs.js"
@@ -105,7 +109,6 @@
   },
   "dependencies": {
     "@botzvn/browser-tool-contracts": "workspace:*",
-    "@botzvn/utils": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@scalar/express-api-reference": "^0.8.48",
     "better-sqlite3": "^12.10.0",

@@ -1,7 +1,11 @@
 import type * as defaultContext from './context.js';
+import type { SidecarHost } from './modules/sidecar/sidecar-host.js';
+import type { SidecarUpdater } from './modules/sidecar/sidecar-updater.js';
 import type { Express, NextFunction, Request, RequestHandler, Response, Router } from 'express';
 
-export type RouteMiddleware = Partial<Record<'external' | 'groups' | 'profiles' | 'proxy' | 'runtime', RequestHandler[]>>;
+export type RouteMiddleware = Partial<
+  Record<'external' | 'groups' | 'profiles' | 'proxy' | 'runtime', RequestHandler[]>
+>;
 
 export interface RoutePlugin {
   overridesCore: boolean;
@@ -37,6 +41,8 @@ export interface CreateAppOptions {
   runtimeCdpRouter?: typeof defaultContext.runtimeCdpRouter;
   runtimeManager?: typeof defaultContext.runtimeManager;
   scheduler?: typeof defaultContext.scheduler;
+  sidecarHost?: SidecarHost;
+  sidecarUpdater?: SidecarUpdater;
   viewerCursorHub?: typeof defaultContext.viewerCursorHub;
   vncBridge?: typeof defaultContext.vncBridge;
 }
@@ -49,6 +55,8 @@ export interface CreatedApp {
   hostManager: typeof defaultContext.hostManager;
   runtimeCdpRouter: typeof defaultContext.runtimeCdpRouter;
   runtimeManager: typeof defaultContext.runtimeManager;
+  sidecarHost?: SidecarHost;
+  sidecarUpdater?: SidecarUpdater;
   vncBridge: typeof defaultContext.vncBridge;
 }
 
@@ -57,5 +65,7 @@ export interface RuntimeApp extends Express {
   clipboardBridge: CreatedApp['clipboardBridge'];
   runtimeCdpRouter: CreatedApp['runtimeCdpRouter'];
   runtimeManager: CreatedApp['runtimeManager'];
+  sidecarHost?: SidecarHost;
+  sidecarUpdater?: SidecarUpdater;
   vncBridge: CreatedApp['vncBridge'];
 }

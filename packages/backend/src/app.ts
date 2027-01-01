@@ -14,6 +14,7 @@ import { developerDocs, openApiSpec } from './docs/openapi.js';
 import { requireDatabase } from './middleware/db.middleware.js';
 import { createMcpApiKeyRouter } from './modules/mcp/mcpApiKey.routes.js';
 import { createRuntimeRoutes } from './modules/runtime/runtime.routes.js';
+import { createSidecarRoutes } from './modules/sidecar/sidecar.routes.js';
 import { createProfileRoutes } from './modules/profiles/profiles.routes.js';
 import { createExternalApiRoutes } from './modules/external/externalApi.routes.js';
 import { createWorkerBrowserInvoker } from './modules/mcp/worker-browser-invoker.js';
@@ -121,6 +122,7 @@ function createApiRouter(dependencies: CreateApiRouterDependencies): Router {
   });
 
   apiRouter.use('/', ...runtimeMws, runtimeRoutes);
+
   return apiRouter;
 }
 
@@ -130,12 +132,14 @@ function createDefaultNotFoundHandler(): RequestHandler {
     const isApiRoute = req.originalUrl.startsWith('/api/v1/') || req.originalUrl.startsWith('/open-api/v1/');
     if (isApiRoute) {
       res.status(404).json({ error: 'Route not found' });
+
       return;
     }
 
     const indexPath = path.resolve('public/index.html');
     if (fs.existsSync(indexPath)) {
       res.sendFile(indexPath);
+
       return;
     }
 
@@ -183,10 +187,16 @@ export function createApp(options: CreateAppOptions = {}): CreatedApp {
   const { contextManager = defaultContext.contextManager, globalMiddleware = [] } = options;
   const { hostManager = defaultContext.hostManager, profilesRepository = defaultContext.profilesRepository } = options;
   const { routeMiddleware = {}, routePlugins = [], runtimeCdpRouter = defaultContext.runtimeCdpRouter } = options;
+  const { sidecarHost, sidecarUpdater } = options;
   const { runtimeManager = defaultContext.runtimeManager, scheduler = defaultContext.scheduler } = options;
   const { viewerCursorHub = defaultContext.viewerCursorHub, vncBridge = defaultContext.vncBridge } = options;
 
   const app = express();
+
+  if (sidecarHost) {
+    // Proxy matching sidecar prefixes before body-parsing so binary/large payloads stream cleanly over UDS.
+    app.use(sidecarHost.createProxyMiddleware());
+  }
 
   app.use(express.json({ limit: '2mb' }));
   app.use(camelCaseJsonMiddleware);
@@ -209,6 +219,10 @@ export function createApp(options: CreateAppOptions = {}): CreatedApp {
     scheduler,
     viewerCursorHub,
   });
+
+  if (sidecarHost) {
+    app.use('/api/v1', createSidecarRoutes(sidecarHost, sidecarUpdater));
+  }
 
   app.use('/api/v1', apiRouter);
 
@@ -257,6 +271,8 @@ export function createApp(options: CreateAppOptions = {}): CreatedApp {
     hostManager,
     runtimeCdpRouter,
     runtimeManager,
+    ...(sidecarHost ? { sidecarHost } : {}),
+    ...(sidecarUpdater ? { sidecarUpdater } : {}),
     vncBridge,
   };
 }

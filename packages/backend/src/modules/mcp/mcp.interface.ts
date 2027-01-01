@@ -3,22 +3,6 @@ import type { Request } from 'express';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 
-export interface ApiErrorPayload {
-  error?: string | { message?: string | undefined } | undefined;
-}
-
-export interface ApiRequestOptions {
-  body?: unknown;
-  method?: string | undefined;
-  query?: Record<string, unknown> | undefined;
-  token?: string | undefined;
-}
-
-export interface ApiResponsePayload<T = unknown> extends ApiErrorPayload {
-  data?: T | undefined;
-  pagination?: unknown;
-}
-
 export interface CreateMcpApiKeyData {
   allowed_permissions: string | string[];
   expires_at?: string | null | undefined;
@@ -182,18 +166,6 @@ export interface McpStdioInitializeMessage {
 
 export interface McpToolArguments {
   [key: string]: unknown;
-  browser_type?: string | undefined;
-  context?: string | undefined;
-  group_id?: string | undefined;
-  id?: string | undefined;
-  limit?: number | undefined;
-  name?: string | undefined;
-  notes?: string | undefined;
-  os?: 'win' | 'mac' | 'linux' | undefined;
-  page?: number | undefined;
-  search?: string | undefined;
-  status?: string | undefined;
-  tags?: string | undefined;
 }
 
 export interface McpToolContentItem {
@@ -224,106 +196,12 @@ export interface RateLimitBucket {
   tokens: number;
 }
 
-export interface RawProfileInput {
-  browserType?: string | null | undefined;
-  createdAt?: string | Date | undefined;
-  groupColor?: string | null | undefined;
-  groupId?: string | null | undefined;
-  groupName?: string | null | undefined;
-  id: string;
-  name: string;
-  notes?: string | null | undefined;
-  os: string;
-  proxyHost?: string | null | undefined;
-  proxyPort?: number | string | null | undefined;
-  proxyType?: string | null | undefined;
-  status?: string | null | undefined;
-  tags?: string[] | string | null | undefined;
-  updatedAt?: string | Date | undefined;
-  userAgent?: string | null | undefined;
-}
-
-export interface RawProxyInput {
-  country_code?: string | null | undefined;
-  countryCode?: string | null | undefined;
-  host: string;
-  id: string;
-  latency?: number | null | undefined;
-  name: string;
-  password?: string | null | undefined;
-  port: number | string;
-  status?: string | undefined;
-  type: string;
-  username?: string | null | undefined;
-}
-
-export interface RawRuntimeInput {
-  display?: string | null | undefined;
-  profile_id?: string | undefined;
-  profileId?: string | undefined;
-  status?: string | null | undefined;
-  viewer?:
-    | {
-        active?: boolean | undefined;
-        viewerCount?: number | undefined;
-      }
-    | null
-    | undefined;
-  viewer_active?: boolean | null | undefined;
-}
-
 export interface RevokeMcpApiKeyInput {
   keyId: string;
   ownerUserId: string;
 }
 
 export type RotateMcpApiKeyInput = RevokeMcpApiKeyInput;
-
-export interface SafeProfile {
-  browser: { type: string };
-  fingerprint: { navigator: { userAgent: string | null } };
-  group: {
-    color: string | null;
-    id: string;
-    name: string | null;
-  } | null;
-  id: string;
-  metadata: {
-    createdAt?: string | Date | undefined;
-    notes: string | null;
-    status: string;
-    tags: string[] | string | null;
-    updatedAt?: string | Date | undefined;
-  };
-  name: string;
-  os: string;
-  proxy: {
-    host: string | null;
-    port: number | string | null;
-    type: string | null;
-  };
-}
-
-export interface SafeProxy {
-  countryCode?: string | undefined;
-  host: string;
-  id: string;
-  latency?: number | undefined;
-  name: string;
-  password?: string | undefined;
-  port: number | string;
-  status?: string | undefined;
-  type: string;
-  username?: string | undefined;
-}
-
-export interface SafeRuntime {
-  display: string | null;
-  profileId: string;
-  status: string;
-  viewerActive: boolean;
-  viewerCount: number;
-}
 
 export interface VerifiedKeyPayload {
   allowedPermissions: string[];

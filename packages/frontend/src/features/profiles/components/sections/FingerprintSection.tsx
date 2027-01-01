@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle, Loader2, RefreshCw } from 'lucide-react';
 import { registry } from '@/lib/registry';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import { DisabledToggleRow, FormRow, SectionDivider, SegmentedControl } from '../FormLayoutUtils';
@@ -305,8 +306,8 @@ export function FingerprintSection({
             ]}
           />
           {form.fingerprint_options?.fonts === 'custom' && (
-            <textarea
-              className="shadow-border focus:shadow-border-focus w-full rounded-lg bg-white px-3 py-2 text-sm transition-shadow focus:outline-none dark:bg-slate-800"
+            <Textarea
+              className="w-full"
               onChange={(e) => updateFp('custom_fonts', e.target.value)}
               placeholder={t(
                 'editor.fingerprint.fontsPlaceholder',

@@ -540,7 +540,7 @@ export function ProfileList() {
           checked={table.getIsAllPageRowsSelected()}
           onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
           aria-label="Select all"
-          className="data-[state=checked]:bg-primary translate-y-[2px] border-0 bg-white shadow-sm dark:bg-slate-800"
+          className="translate-y-[1px]"
         />
       ),
       cell: ({ row }) => (
@@ -548,7 +548,7 @@ export function ProfileList() {
           checked={row.getIsSelected()}
           onCheckedChange={(v) => row.toggleSelected(!!v)}
           aria-label="Select row"
-          className="data-[state=checked]:bg-primary translate-y-[2px] border-0 bg-white shadow-sm dark:bg-slate-800"
+          className="translate-y-[1px]"
         />
       ),
       enableSorting: false,
@@ -589,7 +589,7 @@ export function ProfileList() {
                   variant="outline"
                   size="sm"
                   disabled
-                  className="h-7 w-[76px] rounded-full border-slate-200 bg-white px-2.5 shadow-xs"
+                  className="h-7 w-[76px] rounded-full bg-white px-2.5 dark:bg-slate-800"
                 >
                   <Loader2 className="mr-1 h-3 w-3 animate-spin text-slate-400" />
                   <span className="text-[11px] text-slate-400">...</span>
@@ -604,7 +604,7 @@ export function ProfileList() {
                       variant="outline"
                       size="sm"
                       className={cn(
-                        'hover:border-primary/40 hover:bg-primary/5 hover:text-primary h-7 gap-1 rounded-full border-slate-200/90 bg-white/90 px-2.5 text-[11px] font-medium text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700',
+                        'hover:bg-primary/5 hover:text-primary h-7 gap-1 rounded-full bg-white/90 px-2.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700',
                         isLimitReached && 'pointer-events-none cursor-not-allowed opacity-40',
                       )}
                       disabled={creatingSessionFor === profile.id || isLimitReached}
@@ -746,7 +746,7 @@ export function ProfileList() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="hover:border-primary/40 hover:bg-primary/5 hover:text-primary h-7 gap-1 rounded-full border-slate-200/90 bg-white/90 px-3 text-[11px] font-medium text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="hover:bg-primary/5 hover:text-primary h-7 gap-1 rounded-full bg-white/90 px-3 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   onClick={(e) => handleStart(e, profile.id)}
                 >
                   <Play className="h-2.5 w-2.5 shrink-0 fill-current" />
@@ -830,7 +830,7 @@ export function ProfileList() {
     },
     {
       id: 'name',
-      meta: { className: 'w-full' },
+      meta: { className: 'min-w-[260px]' },
       header: () => t('list.profiles'),
       cell: ({ row }) => {
         const profile = row.original;
@@ -895,7 +895,7 @@ export function ProfileList() {
               </div>
             </div>
 
-            <div className="flex w-[140px] shrink-0 flex-col justify-center gap-0.5 md:w-[250px]">
+            <div className="flex max-w-[280px] min-w-0 flex-1 flex-col justify-center gap-0.5">
               <div className="flex min-w-0 items-center gap-1.5">
                 <span
                   className="hover:text-primary cursor-pointer truncate text-[14px] leading-tight font-semibold text-slate-800 transition-colors dark:text-slate-200"
@@ -925,14 +925,15 @@ export function ProfileList() {
     },
     {
       id: 'proxy',
+      meta: { className: 'whitespace-nowrap' },
       header: () => t('list.proxy'),
       cell: ({ row }) => {
         const p = row.original;
         if (!p.proxy_host || !p.proxy_port)
-          return <div className="text-slate-500">{t('list.notConfigured', 'Not configured')}</div>;
+          return <div className="whitespace-nowrap text-slate-500">{t('list.notConfigured', 'Not configured')}</div>;
 
         return (
-          <div className="flex flex-col text-sm">
+          <div className="flex flex-col text-sm whitespace-nowrap">
             <span className="font-medium text-slate-700 dark:text-slate-300">
               {p.proxy_host}:{p.proxy_port}
             </span>
@@ -943,17 +944,18 @@ export function ProfileList() {
     },
     {
       id: 'worker',
+      meta: { className: 'whitespace-nowrap' },
       header: () => t('list.worker', 'Worker'),
       cell: ({ row }) => {
         const assignment = workerByProfile[row.original.id];
         if (!assignment?.homeWorkerId) {
-          return <span className="text-xs text-slate-400">{t('list.workerAuto', 'Auto')}</span>;
+          return <span className="text-xs whitespace-nowrap text-slate-400">{t('list.workerAuto', 'Auto')}</span>;
         }
 
         return (
-          <div className="flex flex-col items-start gap-0.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <Cpu className="h-3 w-3 text-slate-500" />
+          <div className="flex flex-col items-start gap-0.5 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 rounded-full border-0 bg-slate-100/80 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700 shadow-none dark:bg-slate-800 dark:text-slate-200">
+              <Cpu className="h-3 w-3 shrink-0 text-slate-500" />
               {assignment.homeWorkerId}
             </span>
             {assignment.snapshotVersion > 0 && (
@@ -966,12 +968,54 @@ export function ProfileList() {
     {
       accessorKey: 'notes',
       header: () => t('list.notes'),
-      cell: ({ row }) => <div className="max-w-[150px] truncate text-slate-500">{row.getValue('notes') || '--'}</div>,
+      cell: ({ row }) => {
+        const notes = (row.getValue('notes') as string) || '';
+        return (
+          <div className="max-w-[160px] truncate text-slate-500" title={notes || undefined}>
+            {notes || '--'}
+          </div>
+        );
+      },
     },
     {
       accessorKey: 'tags',
       header: () => t('list.tags'),
-      cell: ({ row }) => <div className="text-slate-500">{row.getValue('tags') || '--'}</div>,
+      cell: ({ row }) => {
+        const rawTags = String(row.getValue('tags') || '').trim();
+        if (!rawTags) {
+          return <span className="text-slate-500">--</span>;
+        }
+
+        const tags = rawTags
+          .split(',')
+          .map((tag) => tag.trim())
+          .filter(Boolean);
+
+        if (tags.length === 0) {
+          return <span className="text-slate-500">--</span>;
+        }
+
+        const visibleTags = tags.slice(0, 2);
+        const overflowCount = tags.length - visibleTags.length;
+
+        return (
+          <div className="flex max-w-[220px] flex-nowrap items-center gap-1 overflow-hidden" title={tags.join(', ')}>
+            {visibleTags.map((tag, idx) => (
+              <span
+                className="inline-block max-w-[110px] truncate rounded-full border-0 bg-slate-100/80 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-slate-600 shadow-none dark:bg-slate-800 dark:text-slate-300"
+                key={`${tag}-${idx}`}
+              >
+                {tag}
+              </span>
+            ))}
+            {overflowCount > 0 ? (
+              <span className="inline-flex shrink-0 items-center rounded-full border-0 bg-slate-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 shadow-none dark:bg-slate-800 dark:text-slate-400">
+                +{overflowCount}
+              </span>
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 
@@ -1101,7 +1145,6 @@ export function ProfileList() {
                             newWin = window.open(url, '_blank');
                           } else {
                             const { width, height, left, top } = remoteViewerManager.getPopupDimensions(profile, {
-                              headerHeight: 48,
                               slot: context.displaySlot,
                             });
 

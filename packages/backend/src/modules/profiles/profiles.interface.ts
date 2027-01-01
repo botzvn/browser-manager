@@ -16,8 +16,8 @@ export interface UserAgentProfile {
   os: string;
   platform: string;
   platform_version: string;
-  user_agent: (majorVersion: string, fullVersion: string) => string;
   webgl_configs: WebGLConfig[];
+  user_agent: (majorVersion: string, fullVersion: string) => string;
 }
 
 export type ProfileContractValue = Record<string, unknown>;

@@ -31,6 +31,12 @@ export interface WorkerBrowserInvokerOptions {
 }
 
 
+export const WORKER_TOOL_TIMEOUT_MS: Partial<Record<string, number>> = {
+  browser_media: 90_000,
+  browser_run: 180_000,
+};
+
+
 /**
  * Builds an `McpBrowserToolInvoker` that forwards canonical `browser_*` calls over HTTP
  * to a private `botzvn-browser-worker` node. Keeps Playwright/QuickJS/anti-detect internals
@@ -38,7 +44,7 @@ export interface WorkerBrowserInvokerOptions {
  */
 export function createWorkerBrowserInvoker(options: WorkerBrowserInvokerOptions): McpBrowserToolInvoker {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const requestTimeoutMs = Math.max(2_000, options.requestTimeoutMs ?? 45_000);
+  const defaultTimeoutMs = Math.max(2_000, options.requestTimeoutMs ?? 45_000);
 
   return async (toolName, args, ctx) => {
     const routeSegment = MCP_TOOL_TO_WORKER_PATH[toolName];
@@ -63,8 +69,10 @@ export function createWorkerBrowserInvoker(options: WorkerBrowserInvokerOptions)
     }
 
     const endpoint = `${worker.url.replace(/\/+$/u, '')}/v1/browser/${routeSegment}`;
+    const timeoutMs =
+      options.requestTimeoutMs !== undefined ? defaultTimeoutMs : (WORKER_TOOL_TIMEOUT_MS[toolName] ?? defaultTimeoutMs);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const upstream = await fetchImpl(endpoint, {

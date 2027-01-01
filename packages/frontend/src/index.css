@@ -1,6 +1,7 @@
 /* Plus Jakarta Sans */
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 @import 'tailwindcss';
+@import './tokens.css';
 
 @source '../../../packages/frontend/src';
 @source '../../../packages/ui/src';
@@ -117,7 +118,7 @@ textarea,
   --radius: 0.5rem;
   --input-shadow-border: inset 0 0 0 1px rgba(0, 0, 0, 0.055);
   --input-shadow-border-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-  --input-shadow-focus: inset 0 0 0 1.5px var(--primary);
+  --input-shadow-focus: inset 0 0 0 1px rgba(15, 23, 42, 0.22);
   --button-shadow-outline: inset 0 0 0 1px rgba(0, 0, 0, 0.055);
   --brand-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), inset 0 0 0 1px rgba(52, 141, 254, 0.16);
   --dropdown-shadow:
@@ -149,7 +150,7 @@ textarea,
   --ring: hsl(220, 20%, 30%); /* Neutral Slate-700 ring for calm focus */
   --input-shadow-border: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   --input-shadow-border-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-  --input-shadow-focus: inset 0 0 0 1.5px var(--primary);
+  --input-shadow-focus: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   --button-shadow-outline: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   --brand-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   --dropdown-shadow:
@@ -168,57 +169,6 @@ textarea,
     inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
 }
 
-@utility shadow-border {
-  box-shadow: var(--input-shadow-border);
-}
-@utility shadow-border-hover {
-  box-shadow: var(--input-shadow-border-hover);
-}
-@utility shadow-border-focus {
-  box-shadow: var(--input-shadow-focus);
-}
-@utility shadow-outline {
-  box-shadow: var(--button-shadow-outline);
-}
-@utility shadow-brand-icon {
-  box-shadow: var(--brand-icon-shadow);
-}
-@utility shadow-dropdown {
-  box-shadow: var(--dropdown-shadow);
-}
-@utility no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-@theme inline {
-  --font-sans: 'Plus Jakarta Sans', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-gradient-end: var(--gradient-end);
-  --color-primary-gradient-to: var(--primary-gradient-to);
-}
-
 .bg-brand-gradient {
   background: var(--gradient-end);
   background: -webkit-linear-gradient(
@@ -235,10 +185,6 @@ textarea,
     color-mix(in srgb, var(--gradient-end) 15%, var(--color-background)),
     var(--color-background)
   );
-}
-
-@utility bg-primary-gradient {
-  background-image: linear-gradient(in oklch 135deg, hsl(214, 99%, 48%), var(--color-primary-gradient-to));
 }
 
 /* Custom Scrollbar styling for cross-platform visual consistency */

@@ -148,6 +148,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
+  positionerClassName,
   side = 'bottom',
   sideOffset = 6,
   align = 'start',
@@ -155,14 +156,16 @@ function SelectContent({
   alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &
-  Pick<SelectPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset' | 'alignItemWithTrigger'>) {
+  Pick<SelectPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset' | 'alignItemWithTrigger'> & {
+    positionerClassName?: string;
+  }) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
         align={align}
         alignItemWithTrigger={alignItemWithTrigger}
         alignOffset={alignOffset}
-        className="isolate z-50 outline-none"
+        className={cn('isolate z-50 outline-none', positionerClassName)}
         side={side}
         sideOffset={sideOffset}
       >

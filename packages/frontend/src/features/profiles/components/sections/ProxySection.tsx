@@ -114,8 +114,8 @@ export function ProxySection({
 
       <FormRow label="Host:Port">
         <div className="shadow-border focus-within:shadow-border-focus flex h-8 w-full items-center overflow-hidden rounded-lg bg-white px-3 text-sm transition-shadow dark:bg-slate-800">
-          <input
-            className="h-full w-full min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none outline-none focus:outline-none focus-visible:ring-0 focus-visible:outline-none"
+          <Input
+            className="h-full w-full min-w-0 flex-1 border-0 bg-transparent px-0 py-0 shadow-none outline-none focus:outline-none focus-visible:ring-0 focus-visible:outline-none"
             onChange={(e) => updateField('proxy_host', e.target.value)}
             onPaste={handleProxyPaste}
             placeholder={t('editor.proxy.hostPlaceholder', 'Host')}
@@ -123,8 +123,8 @@ export function ProxySection({
             value={form.proxy_host || ''}
           />
           <span className="px-2 text-slate-400">:</span>
-          <input
-            className="h-full w-16 min-w-0 border-0 bg-transparent px-0 shadow-none outline-none focus:outline-none focus-visible:ring-0 focus-visible:outline-none"
+          <Input
+            className="h-full w-16 min-w-0 border-0 bg-transparent px-0 py-0 shadow-none outline-none focus:outline-none focus-visible:ring-0 focus-visible:outline-none"
             onChange={(e) => updateField('proxy_port', parseInt(e.target.value) || undefined)}
             placeholder={t('editor.proxy.portPlaceholder', 'Port')}
             type="text"

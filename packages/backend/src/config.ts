@@ -1,45 +1,46 @@
-import fs from "node:fs";
-import dotenv from "dotenv";
-import path from "node:path";
+import fs from 'node:fs';
+import dotenv from 'dotenv';
+import path from 'node:path';
 
-if (process.env.BOTZVN_DISABLE_DOTENV !== "1") {
-  let envPath = path.resolve(process.cwd(), ".env");
+if (process.env.BOTZVN_DISABLE_DOTENV !== '1') {
+  let envPath = path.resolve(process.cwd(), '.env');
   if (!fs.existsSync(envPath)) {
-    envPath = path.resolve(process.cwd(), "apps/api/.env");
+    envPath = path.resolve(process.cwd(), 'apps/api/.env');
   }
   dotenv.config({ path: envPath });
 }
 
 const dataDir = path.resolve(process.cwd(), process.env.MANAGER_DATA_DIR!);
-const runtimeDir = path.join(dataDir, "runtime");
+const runtimeDir = path.join(dataDir, 'runtime');
 const botzvnPath = path.resolve(process.cwd(), process.env.BROWSER_PATH!);
 
 
 function parseIdleTimeoutMs(rawValue: string | undefined, fallbackMs: number): number {
-  if (rawValue === undefined || rawValue.trim() === "") return fallbackMs;
+  if (rawValue === undefined || rawValue.trim() === '') return fallbackMs;
+
   const parsed = Number(rawValue);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallbackMs;
 }
 
 export const config = {
   // App & Environment
-  isDev: process.env.NODE_ENV !== "production",
+  isDev: process.env.NODE_ENV !== 'production',
   logLevel: process.env.LOG_LEVEL,
   port: Number(process.env.PORT),
-  apiKey: process.env.EXTERNAL_API_KEY || "",
+  apiKey: process.env.EXTERNAL_API_KEY || '',
   externalApiKey: process.env.EXTERNAL_API_KEY,
   tz: process.env.TZ,
 
   // Database configurations
   databaseClient: process.env.DATABASE_CLIENT,
   databaseUrl: process.env.DATABASE_URL,
-  databaseSetupFile: path.join(dataDir, "database-setup.json"),
-  sqliteFile: path.join(dataDir, "botzvn-manager.db"),
+  databaseSetupFile: path.join(dataDir, 'database-setup.json'),
+  sqliteFile: path.join(dataDir, 'botzvn-manager.db'),
 
   // Directory & Binary Paths
   dataDir,
-  profilesDir: path.join(dataDir, "profiles"),
-  logsDir: path.join(dataDir, "logs"),
+  profilesDir: path.join(dataDir, 'profiles'),
+  logsDir: path.join(dataDir, 'logs'),
   runtimeDir,
   botzvnPath,
   defaultConfigFile: process.env.CONFIG_FILE,
@@ -70,7 +71,7 @@ export const config = {
   // Emergency kill switch — set to "1" to force all profiles to dedicated_process
   // regardless of their profile.runtimeMode setting.
   // Normal users do not need this; per-profile mode is configured in the UI.
-  disableNativeRuntime: process.env.BOTZVN_DISABLE_NATIVE_RUNTIME_CONTEXTS === "1",
+  disableNativeRuntime: process.env.BOTZVN_DISABLE_NATIVE_RUNTIME_CONTEXTS === '1',
 
   // Resource limits for native context hosts.
   maxContextsPerHost: Math.max(1, Math.min(Number(process.env.MAX_CONTEXTS_PER_HOST) || 4, 4)),
@@ -90,7 +91,7 @@ export const config = {
 
   // When a host is drained because it reached capacity, automatically stop it
   // once its last context is disposed.
-  autoDrainSaturatedHosts: (process.env.AUTO_DRAIN_SATURATED_HOSTS || "true") !== "false",
+  autoDrainSaturatedHosts: (process.env.AUTO_DRAIN_SATURATED_HOSTS || 'true') !== 'false',
 
   // How long (ms) the scheduler waits for a fresh host to become ready before
   // giving up and returning HOST_NOT_AVAILABLE.
@@ -102,6 +103,11 @@ export const config = {
   // Set to 0 to disable automatic idle stop.
   automationIdleStopMs: parseIdleTimeoutMs(process.env.BROWSER_AGENT_IDLE_STOP_MS, 180_000),
   scheduledAutomationIdleStopMs: parseIdleTimeoutMs(process.env.BROWSER_SCHEDULED_IDLE_STOP_MS, 60_000),
+
+  // Sidecar / release updater (configured via env; defaults live in .env.core.example / .env.pro.example).
+  sidecarManifestUrl: process.env.BOTZVN_SIDECAR_MANIFEST_URL || process.env.BOTZVN_RELEASE_MANIFEST_URL || '',
+  sidecarVariant: process.env.BOTZVN_SIDECAR_VARIANT || 'pro-automation',
+  sidecarAutoStage: process.env.BOTZVN_SIDECAR_AUTO_STAGE !== 'false',
 };
 
 export type AppConfig = typeof config;

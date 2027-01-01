@@ -3,14 +3,13 @@ import fs from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { stripStaticLicenseTokenPrefix } from '@botzvn/utils';
 
 import { config } from '../config.js';
 import { AppError } from '../errors.js';
 import { Allocator } from './allocator.js';
-import { isPortOpen } from './port-utils.js';
 import { ensureDir, pathExists } from '../utils/fs.js';
 import { logger as getLogger } from '../utils/logger.js';
+import { isPortOpen, waitForPort } from './port-utils.js';
 import { callCDP, getBrowserWebSocketUrl } from './cdp-client.js';
 import { displayClaimRegistry } from './display-claim-registry.js';
 import { createBrowserEarlyExitError } from './browser-launch-error.js';
@@ -18,6 +17,7 @@ import { applyRuntimeDisplayConfig } from './profile-runtime-manager.js';
 import { shouldRefreshLaunchEntitlement } from './browser-auth-retry.js';
 import { configureVirtualMonitorLayout } from './runtime-native-display.js';
 import { normalizeTimerThrottlingMode } from '../modules/profiles/profiles.service.js';
+import { applyDelegatedAuthEnv, extractDelegatedLaunchAuth } from './browser-auth-retry.js';
 import { assertVirtualMonitorCapacity, buildXorgDummyConfig } from './runtime-native-display.js';
 import { getBrowserPerformanceEnv, resolveLaunchMemoryMode } from './profile-runtime-manager.js';
 import { isSlotWithinFramebuffer, publicDisplaySlotState } from './runtime-display-slot-pool.js';
@@ -790,7 +790,6 @@ export class RuntimeHostManager {
     let x11vnc: ChildProcess | null = null;
     try {
       x11vnc = await spawnLogged('x11vnc', args, { env: process.env, logPath });
-      const { waitForPort } = await import('./port-utils.js');
       await waitForPort(vncPort, 10000, '127.0.0.1', x11vnc);
     } catch (err) {
       this.vncAllocator.release(vncPort);
@@ -1174,18 +1173,20 @@ export class RuntimeHostManager {
       token: resolvedEntitlement,
     };
 
-    const token = stripStaticLicenseTokenPrefix(entitlement.token);
+    const token = typeof entitlement.token === 'string' ? entitlement.token.trim() : '';
     if (!token) throw new AppError('BOTZVN_TOKEN is required.', 400, 'TOKEN_MISSING');
 
+    const delegatedAuth = extractDelegatedLaunchAuth(entitlement.delegatedAuth);
     host.botzvnToken = token;
 
     host.launchEntitlement = {
-      refreshable: entitlement.refreshable === true,
+      ...(delegatedAuth ? { delegatedAuth } : {}),
+      refreshable: entitlement.refreshable === true && !delegatedAuth,
       source: typeof entitlement.source === 'string' ? entitlement.source : 'unknown',
     };
 
     logger.info(
-      `[HostManager] Launch entitlement resolved host=${host.id} source=${host.launchEntitlement.source} refreshable=${host.launchEntitlement.refreshable}`,
+      `[HostManager] Launch entitlement resolved host=${host.id} source=${host.launchEntitlement.source} delegated=${Boolean(delegatedAuth)} refreshable=${host.launchEntitlement.refreshable}`,
     );
 
     const logPath = path.join(config.logsDir, `${profile.id}.botzvn.log`);
@@ -1207,19 +1208,23 @@ export class RuntimeHostManager {
 
     const runtimeConfig = buildRuntimeConfig ? await buildRuntimeConfig(profile, token).catch(() => ({})) : {};
 
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      BOTZVN_CONFIG: rawConfig,
+      BOTZVN_RUNTIME_CONFIG: JSON.stringify(runtimeConfig),
+      BOTZVN_TOKEN: token,
+      DISPLAY: `:${host.display}`,
+      ...getBrowserPerformanceEnv(profile.resourceSavingMode),
+      TZ:
+        typeof recordValue(parsedConfig.timezone)?.value === 'string'
+          ? String(recordValue(parsedConfig.timezone)?.value)
+          : config.tz,
+    };
+
+    applyDelegatedAuthEnv(childEnv, host.launchEntitlement?.delegatedAuth);
+
     host.browser = await spawnLogged(config.botzvnPath, args, {
-      env: {
-        ...process.env,
-        BOTZVN_CONFIG: rawConfig,
-        BOTZVN_RUNTIME_CONFIG: JSON.stringify(runtimeConfig),
-        BOTZVN_TOKEN: token,
-        DISPLAY: `:${host.display}`,
-        ...getBrowserPerformanceEnv(profile.resourceSavingMode),
-        TZ:
-          typeof recordValue(parsedConfig.timezone)?.value === 'string'
-            ? String(recordValue(parsedConfig.timezone)?.value)
-            : config.tz,
-      },
+      env: childEnv,
       logPath,
     });
 
@@ -1609,8 +1614,6 @@ export class RuntimeHostManager {
     if (virtualMonitors) await this._configureVirtualMonitors(host);
 
     if (!virtualMonitors) {
-      const { execFile } = await import('node:child_process');
-
       await new Promise<void>((resolve) => {
         execFile(
           'timeout',

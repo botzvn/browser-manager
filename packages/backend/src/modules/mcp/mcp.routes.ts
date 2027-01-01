@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 
+import { createMcpServer } from './mcp.server.js';
 import { verifyMcpCredential } from './auth/mcpCredential.js';
-import { createMcpServer, parseMcpToolsetMode } from './mcp.server.js';
+import { mcpRequestGuard } from './security/mcpRequestGuard.js';
+import { isConfiguredExternalApiKey } from '../../utils/external-api-key.js';
 
-import type { McpAdminToolsOptions } from './mcp.registry.js';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { McpAuthenticatedRequest, McpBrowserToolInvoker } from './mcp.interface.js';
@@ -20,7 +21,6 @@ interface BoundedMcpSessionEntry extends McpHttpSessionEntry {
 }
 
 export interface McpRouterOptions {
-  adminToolsOptions?: McpAdminToolsOptions | undefined;
   apiKey?: string | undefined;
   authMiddleware?: RequestHandler | undefined;
   credentialVerifier?: typeof verifyMcpCredential | undefined;
@@ -135,7 +135,7 @@ function createDefaultMcpAuthMiddleware(options: {
     }
 
     const expectedApiKey = (options.apiKey ?? process.env['EXTERNAL_API_KEY'])?.trim();
-    if (expectedApiKey && safeEqual(supplied, expectedApiKey)) {
+    if (isConfiguredExternalApiKey(expectedApiKey) && safeEqual(supplied, expectedApiKey)) {
       const auth: McpRequestAuth = {
         credentialSource: 'api_key',
         tenantId: 'local',
@@ -252,6 +252,7 @@ export function createMcpRouter(options: McpRouterOptions = {}): Router {
       credentialVerifier: options.credentialVerifier,
     });
 
+  router.use(mcpRequestGuard);
   router.use(authMiddleware);
 
   router.post('/', async (req: Request, res: Response) => {
@@ -269,7 +270,6 @@ export function createMcpRouter(options: McpRouterOptions = {}): Router {
 
           const { StreamableHTTPServerTransport } = await import('@modelcontextprotocol/sdk/server/streamableHttp.js');
 
-          const toolset = parseMcpToolsetMode(httpReq.query?.['toolset']);
           const auth = (req as McpAuthenticatedRequest).auth;
           const clientInfo = (httpReq.body as { params?: { clientInfo?: { name?: string } } })?.params?.clientInfo;
 
@@ -285,8 +285,6 @@ export function createMcpRouter(options: McpRouterOptions = {}): Router {
           };
 
           const server = createMcpServer({
-            toolset,
-            adminToolsOptions: options.adminToolsOptions,
             enrichAuthStatus: options.enrichAuthStatus,
             invokeBrowserTool: options.invokeBrowserTool,
             defaultSessionContext: () => sessionContext,

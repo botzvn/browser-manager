@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 
 import { Header } from '@/components/layout/Header';
@@ -17,7 +19,7 @@ import { ProfileSessionViewerPage } from '../features/profiles/pages/ProfileSess
 
 function MainLayout() {
   return (
-    <div className="flex h-screen w-screen overflow-hidden font-sans text-sm text-cyan-900 antialiased dark:text-cyan-50">
+    <div className="text-foreground flex h-screen w-screen overflow-hidden font-sans text-sm antialiased">
       <Sidebar />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Header />
@@ -31,6 +33,16 @@ function MainLayout() {
 
 
 export function AppRouter() {
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const unsubscribe = registry.subscribe(() => setTick((t) => t + 1));
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
   const extensionRoutes = registry.getRoutes();
   const mainRoutes = extensionRoutes.filter((r: any) => r.layout !== 'empty');
   const emptyRoutes = extensionRoutes.filter((r: any) => r.layout === 'empty');

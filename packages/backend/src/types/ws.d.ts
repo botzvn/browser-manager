@@ -9,20 +9,20 @@ declare module "ws" {
   interface WebSocket {
     binaryType: "arraybuffer" | "blob" | "nodebuffer";
     readonly bufferedAmount: number;
-    on(event: "close", listener: () => void): this;
-    on(event: "error", listener: (error: Error) => void): this;
-    on(event: "message", listener: (data: WebSocketData, isBinary: boolean) => void): this;
     onclose: (() => void) | null;
     onerror: ((error: Error) => void) | null;
     onmessage: ((event: WebSocketMessageEvent) => void) | null;
     onopen: (() => void) | null;
+    readyState: number;
+    close(code?: number, reason?: string): void;
+    on(event: "close", listener: () => void): this;
+    on(event: "error", listener: (error: Error) => void): this;
+    on(event: "message", listener: (data: WebSocketData, isBinary: boolean) => void): this;
     once(event: "close", listener: () => void): this;
     once(event: "error", listener: (error: Error) => void): this;
     once(event: "open", listener: () => void): this;
     pause(): void;
-    readyState: number;
     resume(): void;
-    close(code?: number, reason?: string): void;
     send(
       data: unknown,
       options?: { binary?: boolean } | ((error?: Error) => void),

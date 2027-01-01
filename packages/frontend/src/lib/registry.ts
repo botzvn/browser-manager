@@ -144,6 +144,7 @@ class FrontendRegistry {
 
   registerRoute(route: ExtensionRoute) {
     this.routes.push(route);
+    this.notify();
   }
 
   /**

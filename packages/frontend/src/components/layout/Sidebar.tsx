@@ -143,7 +143,7 @@ export function Sidebar() {
       )}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full flex-col bg-white/95 shadow-xl backdrop-blur-md transition-all duration-300 md:relative md:z-20 md:bg-white/80 md:shadow-[4px_0_24px_rgba(0,0,0,0.02)] dark:bg-slate-900/95 md:dark:bg-slate-800/80',
+          'fixed inset-y-0 left-0 z-50 flex h-full flex-col border-r border-slate-200/60 bg-white/95 shadow-xl backdrop-blur-md transition-all duration-300 md:relative md:z-20 md:bg-white/90 md:shadow-[4px_0_24px_rgba(0,0,0,0.01)] dark:border-slate-800/80 dark:bg-slate-900/95',
           isSidebarExpanded ? 'w-[80%] md:w-54' : 'w-[80%] md:w-18',
           isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
         )}
@@ -169,8 +169,8 @@ export function Sidebar() {
                 ) : null}
               </span>
               {subtitle ? (
-                <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[9px] leading-none font-bold text-slate-500 uppercase dark:text-slate-400">
-                  <span className="bg-primary/50 h-px w-4 shrink-0 rounded-full" />
+                <span className="mt-1.5 flex min-w-0 items-center gap-1 text-[8px] leading-none font-extrabold tracking-wider text-slate-400 uppercase dark:text-slate-500">
+                  <span className="h-px w-3 shrink-0 rounded-full bg-slate-200 dark:bg-slate-800" />
                   <span className="truncate">{subtitle}</span>
                 </span>
               ) : null}

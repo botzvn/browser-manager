@@ -58,9 +58,6 @@ importers:
       '@botzvn/browser-tool-contracts':
         specifier: workspace:*
         version: link:../browser-tool-contracts
-      '@botzvn/utils':
-        specifier: workspace:*
-        version: link:../utils
       '@modelcontextprotocol/sdk':
         specifier: ^1.29.0
         version: 1.29.0(zod@4.4.3)
@@ -326,8 +323,6 @@ importers:
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
-
-  packages/utils: {}
 
 packages:
 

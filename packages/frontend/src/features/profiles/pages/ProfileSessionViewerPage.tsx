@@ -19,6 +19,7 @@ const BACKEND_DIRECT =
     : `${window.location.protocol}//${window.location.host}`;
 
 type RfbInstance = RemoteInputRfb & {
+  background: string;
   scaleViewport: boolean;
   resizeSession: boolean;
   showDotCursor: boolean;
@@ -61,6 +62,7 @@ export function ProfileSessionViewerPage() {
 
         const wsHost = BACKEND_DIRECT.replace(/^http/, "ws");
         const rfb = new RFB(targetRef.current, `${wsHost}${opened.viewer.wsPath}`, { wsProtocols: ["binary"] }) as RfbInstance;
+        rfb.background = "#000000";
         rfb.scaleViewport = true;
         rfb.resizeSession = false;
         rfb.showDotCursor = true;
@@ -136,7 +138,6 @@ export function ProfileSessionViewerPage() {
   }, [contextId, context?.profileId]);
 
   const lastSyncedRemoteClipboardRef = useRef<string | null>(null);
-  const slotNumber = context?.displaySlot ? context.displaySlot.index + 1 : null;
 
   const handleRemoteClipboard = useCallback((text: string) => {
     if (lastSyncedRemoteClipboardRef.current === text) return;
@@ -146,19 +147,8 @@ export function ProfileSessionViewerPage() {
 
   return (
     <div className="flex h-screen w-screen flex-col bg-slate-950 text-white">
-      <header className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-4">
-        <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">Interactive session</div>
-          <div className="truncate text-[11px] text-slate-400">
-            {context
-              ? `${context.id.slice(0, 8)} · ${context.displaySlot?.monitorName ? `Virtual monitor ${context.displaySlot.monitorName}` : "Native display"}${slotNumber ? ` · Slot ${slotNumber}` : ""}`
-              : contextId}
-          </div>
-        </div>
-        <div className="shrink-0 text-xs text-slate-400">{connected ? <span className="text-emerald-400">● Connected</span> : <span>○ Connecting</span>}</div>
-      </header>
       <main className="relative min-h-0 flex-1 overflow-hidden bg-black">
-        <div ref={targetRef} className="h-full w-full overflow-hidden bg-black [&_canvas]:h-full [&_canvas]:w-full [&_canvas]:outline-none [&>div]:h-full [&>div]:w-full" />
+        <div ref={targetRef} className="h-full w-full overflow-hidden bg-black [&_canvas]:!mt-0 [&_canvas]:!mb-auto [&_canvas]:h-full [&_canvas]:w-full [&_canvas]:outline-none [&>div]:h-full [&>div]:w-full" />
         {!connected && !error && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />

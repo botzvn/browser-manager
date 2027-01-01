@@ -7,8 +7,7 @@ import groupRoutes from "../groups/groups.routes.js";
 import { AppError, AuthError } from "../../errors.js";
 import { createProfileRoutes } from "../profiles/profiles.routes.js";
 import { runtimeManager as defaultRuntimeManager } from "../../context.js";
-
-const INSECURE_PLACEHOLDER_KEYS = new Set(["change_me_external_api_key", "YOUR_API_KEY"]);
+import { isConfiguredExternalApiKey } from "../../utils/external-api-key.js";
 
 type NextFunction = (error?: unknown) => void;
 
@@ -59,7 +58,7 @@ function requireApiKey(req: ExternalRequest, _res: unknown, next: NextFunction):
     return next(new AuthError("Missing External API Key. Provide it via X-API-Key header."));
   }
 
-  if (!config.externalApiKey || INSECURE_PLACEHOLDER_KEYS.has(config.externalApiKey)) {
+  if (!isConfiguredExternalApiKey(config.externalApiKey)) {
     return next(new AppError("External API is not configured", 503, "EXTERNAL_API_NOT_CONFIGURED"));
   }
 
@@ -87,10 +86,10 @@ function establishExternalContext(req: ExternalRequest, _res: unknown, next: Nex
   };
 
   req.profileLaunchContext = {
-    mode: "external_api",
-    channel: "external_api",
-    userId: ownerId,
     apiKeyName: req.apiKeyName,
+    channel: "external_api",
+    mode: "external_api",
+    userId: ownerId,
   };
 
   // Attribute external mutations to the local workspace owner when available.

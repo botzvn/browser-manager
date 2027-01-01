@@ -57,7 +57,17 @@ export interface ExternalRuntimeResourceSnapshot {
 
 export type ExternalRuntimeProcessTracker = () => ExternalRuntimeResourceSnapshot | null | undefined;
 
+export interface DelegatedLaunchAuth {
+  authCert: string;
+  authUrl?: string | undefined;
+  instanceId?: string | undefined;
+  launchGrant: string;
+  revocationBundle?: string | undefined;
+  workerPopKeyPath?: string | undefined;
+}
+
 export interface LaunchEntitlement {
+  delegatedAuth?: DelegatedLaunchAuth | undefined;
   refreshable: boolean;
   source: string;
 }

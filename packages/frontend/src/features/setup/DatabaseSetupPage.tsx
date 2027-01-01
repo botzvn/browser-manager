@@ -1,18 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 
-import { Activity, Check, Cpu, Database, HardDrive } from 'lucide-react';
-import { Info, Loader2, MonitorPlay, Server, Shield, Zap } from 'lucide-react';
+import { Activity, Check, Cpu, Database, Info, Loader2, MonitorPlay, Shield, Zap } from 'lucide-react';
 
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 import { configureDatabase, configureSettings, fetchSystemInfo } from './api';
 
-import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { DatabaseSetupStatus, SystemInfoResponse } from './api';
 
-type SetupMode = 'auto' | 'sqlite' | 'postgres';
 type WizardStep = 'database' | 'resources';
 
 type DatabaseSetupPageProps = {
@@ -24,15 +20,10 @@ type DatabaseSetupPageProps = {
 export function DatabaseSetupPage({ status, onConfigured }: DatabaseSetupPageProps) {
   const [step, setStep] = useState<WizardStep>('database');
 
-  // DB State
-  const [mode, setMode] = useState<SetupMode>('auto');
-  const [connection, setConnection] = useState('');
+  // DB State (SQLite is the only enabled database during this phase)
   const [isSavingDB, setIsSavingDB] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
-
-  const [sqliteFile, setSqliteFile] = useState(
-    status.recommended?.sqliteFile || status.filename || '/data/botzvn-manager.db',
-  );
+  const sqliteFile = status.recommended?.sqliteFile || status.filename || '/data/botzvn-manager.db';
 
   // System/Resource State
   const [sysInfo, setSysInfo] = useState<SystemInfoResponse | null>(null);
@@ -43,24 +34,11 @@ export function DatabaseSetupPage({ status, onConfigured }: DatabaseSetupPagePro
   const [isSavingResources, setIsSavingResources] = useState(false);
   const [resourceError, setResourceError] = useState<string | null>(null);
 
-  const canSubmitDB = useMemo(() => {
-    if (mode === 'postgres')
-      return connection.trim().startsWith('postgres://') || connection.trim().startsWith('postgresql://');
-
-    if (mode === 'sqlite') return sqliteFile.trim().length > 0;
-
-    return true;
-  }, [connection, mode, sqliteFile]);
-
   const handleDBSubmit = async () => {
-    if (!canSubmitDB) return;
-
     setIsSavingDB(true);
     setDbError(null);
     try {
-      if (mode === 'auto') await configureDatabase({ client: 'auto' });
-      if (mode === 'sqlite') await configureDatabase({ client: 'sqlite', filename: sqliteFile.trim() });
-      if (mode === 'postgres') await configureDatabase({ client: 'postgres', connection: connection.trim() });
+      await configureDatabase({ client: 'sqlite', filename: sqliteFile });
 
       // Load sys info for next step
       setIsLoadingSysInfo(true);
@@ -240,67 +218,29 @@ export function DatabaseSetupPage({ status, onConfigured }: DatabaseSetupPagePro
             <Database className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold text-slate-900 dark:text-white">Database setup</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Choose storage before using BotZVN Manager.</p>
+            <h1 className="text-base font-bold text-slate-900 dark:text-white">Storage setup</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              SQLite is enabled by default in the data volume.
+            </p>
           </div>
         </div>
 
         <div className="space-y-5 p-6">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <SetupOption
-              active={mode === 'auto'}
-              icon={Check}
-              title="Auto"
-              description="SQLite in the data volume."
-              onClick={() => setMode('auto')}
-            />
-            <SetupOption
-              active={mode === 'sqlite'}
-              icon={HardDrive}
-              title="SQLite"
-              description="Custom local DB path."
-              onClick={() => setMode('sqlite')}
-            />
-            <SetupOption
-              active={mode === 'postgres'}
-              icon={Server}
-              title="PostgreSQL"
-              description="External shared database."
-              onClick={() => setMode('postgres')}
-            />
+          <div className="flex items-start gap-3 rounded-lg bg-slate-100/70 p-4 dark:bg-slate-800/70">
+            <Database className="mt-0.5 h-5 w-5 shrink-0 text-slate-600 dark:text-slate-300" />
+            <div className="min-w-0 space-y-1">
+              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">SQLite (default)</div>
+              <div className="truncate font-mono text-xs text-slate-500 dark:text-slate-400">{sqliteFile}</div>
+            </div>
           </div>
 
-          {mode === 'sqlite' && (
-            <Field label="SQLite file">
-              <Input
-                value={sqliteFile}
-                onChange={(event) => setSqliteFile(event.target.value)}
-                placeholder="/data/botzvn-manager.db"
-              />
-            </Field>
-          )}
-
-          {mode === 'postgres' && (
-            <Field label="PostgreSQL connection string">
-              <Input
-                value={connection}
-                onChange={(event) => setConnection(event.target.value)}
-                placeholder="postgresql://user:password@host:5432/database"
-              />
-            </Field>
-          )}
-
-          {dbError && (
-            <div className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">{dbError}</div>
-          )}
+          {dbError && <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{dbError}</div>}
 
           <div className="flex items-center justify-between pt-1">
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              {mode === 'auto'
-                ? status.recommended?.sqliteFile || '/data/botzvn-manager.db'
-                : 'Database will be initialized immediately.'}
+              Database will be initialized automatically.
             </div>
-            <Button onClick={handleDBSubmit} disabled={!canSubmitDB || isSavingDB} className="min-w-32">
+            <Button onClick={handleDBSubmit} disabled={isSavingDB} className="min-w-32">
               {isSavingDB ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Continue
             </Button>
@@ -339,15 +279,5 @@ function SetupOption({
       <div className="font-semibold">{title}</div>
       <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{description}</div>
     </button>
-  );
-}
-
-
-function Field({ children, label }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block space-y-2">
-      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span>
-      {children}
-    </label>
   );
 }

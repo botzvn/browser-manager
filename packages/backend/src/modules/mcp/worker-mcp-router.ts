@@ -3,7 +3,12 @@ import { Router } from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { BROWSER_TOOL_SPECS, BrowserRuntimeError, normalizeToBrowserError } from '@botzvn/browser-tool-contracts';
 
+import { logMcpAction } from './security/mcpAudit.js';
+import { stripSchemaBoilerplate } from './mcp.server.js';
+import { mcpRateLimiter } from './security/mcpRateLimiter.js';
+import { mcpRequestGuard } from './security/mcpRequestGuard.js';
 import { createWorkerBrowserInvoker } from './worker-browser-invoker.js';
+import { isConfiguredExternalApiKey } from '../../utils/external-api-key.js';
 
 import type { NextFunction, Request, Response } from 'express';
 import type { PrivateWorkerEndpoint } from './worker-browser-invoker.js';
@@ -55,7 +60,7 @@ function readHeader(headers: McpHttpRequest['headers'], name: string): string {
 
 
 function defaultAuthenticate(req: McpHttpRequest, expectedApiKey: string): boolean {
-  if (!expectedApiKey) return false;
+  if (!isConfiguredExternalApiKey(expectedApiKey)) return false;
   const authHeader = readHeader(req.headers, 'authorization');
   const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   const apiKeyHeader = readHeader(req.headers, 'x-api-key');
@@ -68,7 +73,7 @@ function defaultAuthenticate(req: McpHttpRequest, expectedApiKey: string): boole
 function buildToolDefinitions() {
   return BROWSER_TOOL_SPECS.map((spec) => ({
     description: spec.description,
-    inputSchema: z.toJSONSchema(spec.schema),
+    inputSchema: stripSchemaBoilerplate(z.toJSONSchema(spec.schema) as Record<string, unknown>),
     name: spec.name,
   }));
 }
@@ -94,6 +99,8 @@ export function createWorkerMcpRouter(options: WorkerMcpRouterOptions): Router {
 
   const authenticate =
     options.authenticate ?? ((req: Request) => defaultAuthenticate(req as unknown as McpHttpRequest, expectedApiKey));
+
+  router.use(mcpRequestGuard);
 
   router.use(async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -201,11 +208,52 @@ export function createWorkerMcpRouter(options: WorkerMcpRouterOptions): Router {
 
       const args = parsed.data as Record<string, unknown>;
       const headerSession = readHeader(httpReq.headers, 'mcp-session-id');
+      const profileId = typeof args['profileId'] === 'string' ? args['profileId'] : undefined;
+      const serverId = typeof args['serverId'] === 'string' ? args['serverId'] : undefined;
+
+      const sessionContext = {
+        clientName: 'worker-mcp-router',
+        credentialSource: 'api_key',
+        mcpSessionId: headerSession || 'mcp-default',
+        userId: headerSession || 'worker-mcp-router',
+      };
+
+      try {
+        mcpRateLimiter.checkLimit(sessionContext.userId);
+      } catch (rateErr) {
+        const message = rateErr instanceof Error ? rateErr.message : 'Rate limit exceeded';
+
+        logMcpAction({
+          profileId,
+          serverId,
+          sessionContext,
+          toolName,
+          action: 'tool_call_rate_limited',
+          status: 'denied',
+        });
+
+        httpRes.json({
+          id,
+          jsonrpc: '2.0',
+          error: { code: -32005, message },
+        });
+
+        return;
+      }
 
       try {
         const payload = await invokeBrowserTool(toolName, args, {
           clientName: 'worker-mcp-router',
           defaultSessionId: headerSession || 'mcp-default',
+        });
+
+        logMcpAction({
+          profileId,
+          serverId,
+          sessionContext,
+          toolName,
+          action: 'tool_call',
+          status: 'success',
         });
 
         res.json({
@@ -218,6 +266,16 @@ export function createWorkerMcpRouter(options: WorkerMcpRouterOptions): Router {
         });
       } catch (err) {
         const envelope = normalizeToBrowserError(err);
+
+        logMcpAction({
+          profileId,
+          serverId,
+          sessionContext,
+          toolName,
+          action: 'tool_call',
+          status: 'error',
+          extra: { error: envelope.message },
+        });
 
         res.json({
           id,

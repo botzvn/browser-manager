@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+import { BROWSER_RUNTIME_LIMITS } from './browser-runtime-config.js';
+
+export { BROWSER_RUNTIME_LIMITS };
+
 export const BROWSER_STATUS_CODES = [
   'SUCCESS',
   'PARTIAL_FAILURE',
@@ -17,12 +21,7 @@ export const BROWSER_STATUS_CODES = [
 
 export type BrowserStatusCode = (typeof BROWSER_STATUS_CODES)[number];
 
-export const DISPATCH_STATES = [
-  'NOT_DISPATCHED',
-  'DISPATCHED_UNVERIFIED',
-  'VERIFIED',
-  'UNKNOWN',
-] as const;
+export const DISPATCH_STATES = ['NOT_DISPATCHED', 'DISPATCHED_UNVERIFIED', 'VERIFIED', 'UNKNOWN'] as const;
 
 export type DispatchState = (typeof DISPATCH_STATES)[number];
 
@@ -64,7 +63,12 @@ export type BrowserSessionInput = z.infer<typeof BrowserSessionInputSchema>;
 
 export const BrowserTabsInputSchema = z.object({
   action: z.enum(['list', 'new', 'select', 'close']),
-  maxChars: z.number().int().min(500).max(50_000).optional(),
+  maxChars: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.MAX_CHARS_MIN)
+    .max(BROWSER_RUNTIME_LIMITS.MAX_CHARS_CEILING)
+    .optional(),
   observe: z.enum(['none', 'interactive', 'overview']).optional(),
   sessionId: z.string().optional(),
   tabId: z.string().optional(),
@@ -76,18 +80,34 @@ export type BrowserTabsInput = z.infer<typeof BrowserTabsInputSchema>;
 export const BrowserNavigateInputSchema = z.object({
   action: z.enum(['goto', 'reload', 'back', 'forward']).default('goto'),
   forceReloadIfSameUrl: z.boolean().optional(),
-  maxChars: z.number().int().min(500).max(50_000).optional(),
+  maxChars: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.MAX_CHARS_MIN)
+    .max(BROWSER_RUNTIME_LIMITS.MAX_CHARS_CEILING)
+    .optional(),
   observe: z.enum(['interactive', 'overview', 'none']).optional(),
   sessionId: z.string().optional(),
   tabId: z.string().optional(),
-  timeoutMs: z.number().int().min(1_000).max(30_000).optional(),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.NAVIGATE_TIMEOUT_MIN_MS)
+    .max(BROWSER_RUNTIME_LIMITS.NAVIGATE_TIMEOUT_MAX_MS)
+    .optional(),
   url: z.string().url().optional(),
 });
 
 export type BrowserNavigateInput = z.infer<typeof BrowserNavigateInputSchema>;
 
 export const BrowserSnapshotInputSchema = z.object({
-  maxChars: z.number().int().min(500).max(50_000).optional(),
+  maxChars: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.MAX_CHARS_MIN)
+    .max(BROWSER_RUNTIME_LIMITS.MAX_CHARS_CEILING)
+    .optional(),
+  maxDepth: z.number().int().min(1).max(32).optional(),
   mode: z.enum(OBSERVE_MODES).default('interactive'),
   offsetLines: z.number().int().min(0).optional(),
   sessionId: z.string().optional(),
@@ -108,7 +128,12 @@ export const BrowserActionItemSchema = z.object({
   ref: z.string().optional(),
   state: z.enum(['visible', 'hidden', 'settled']).optional(),
   text: z.string().optional(),
-  timeoutMs: z.number().int().min(200).max(30_000).optional(),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.ACTION_TIMEOUT_MIN_MS)
+    .max(BROWSER_RUNTIME_LIMITS.ACTION_TIMEOUT_MAX_MS)
+    .optional(),
   type: z.enum([
     'click',
     'dblclick',
@@ -128,9 +153,13 @@ export const BrowserActionItemSchema = z.object({
 export type BrowserActionItem = z.infer<typeof BrowserActionItemSchema>;
 
 export const BrowserActInputSchema = z.object({
-  action: BrowserActionItemSchema.optional(),
-  actions: z.array(BrowserActionItemSchema).min(1).max(30).optional(),
-  maxChars: z.number().int().min(500).max(50_000).optional(),
+  actions: z.array(BrowserActionItemSchema).min(1).max(BROWSER_RUNTIME_LIMITS.ACTIONS_BATCH_MAX),
+  maxChars: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.MAX_CHARS_MIN)
+    .max(BROWSER_RUNTIME_LIMITS.MAX_CHARS_CEILING)
+    .optional(),
   observe: z.enum(POST_ACTION_OBSERVE_MODES).optional(),
   sessionId: z.string().optional(),
   tabId: z.string().optional(),
@@ -139,7 +168,12 @@ export const BrowserActInputSchema = z.object({
 export type BrowserActInput = z.infer<typeof BrowserActInputSchema>;
 
 export const BrowserReadInputSchema = z.object({
-  maxChars: z.number().int().min(200).max(50_000).optional(),
+  maxChars: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.READ_MAX_CHARS_MIN)
+    .max(BROWSER_RUNTIME_LIMITS.MAX_CHARS_CEILING)
+    .optional(),
   mode: z.enum(['markdown', 'text', 'grep', 'structured', 'spill']).default('markdown'),
   offset: z.number().int().min(0).optional(),
   outputRef: z.string().optional(),
@@ -152,19 +186,30 @@ export const BrowserReadInputSchema = z.object({
 export type BrowserReadInput = z.infer<typeof BrowserReadInputSchema>;
 
 export const BrowserRunInputSchema = z.object({
-  code: z.string().min(1).max(60_000),
-  maxChars: z.number().int().min(500).max(50_000).optional(),
+  code: z.string().min(1).max(BROWSER_RUNTIME_LIMITS.RUN_CODE_MAX_CHARS),
+  maxChars: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.MAX_CHARS_MIN)
+    .max(BROWSER_RUNTIME_LIMITS.MAX_CHARS_CEILING)
+    .optional(),
   sessionId: z.string().optional(),
   tabId: z.string().optional(),
-  timeoutMs: z.number().int().min(500).max(30_000).optional(),
+  timeoutMs: z
+    .number()
+    .int()
+    .min(BROWSER_RUNTIME_LIMITS.RUN_TIMEOUT_MIN_MS)
+    .max(BROWSER_RUNTIME_LIMITS.RUN_TIMEOUT_MAX_MS)
+    .optional(),
 });
 
 export type BrowserRunInput = z.infer<typeof BrowserRunInputSchema>;
 
 export const BrowserMediaInputSchema = z.object({
-  action: z.enum(['screenshot', 'pdf', 'upload', 'download']),
+  action: z.enum(['screenshot', 'pdf', 'upload']),
   filePaths: z.array(z.string()).optional(),
   fullPage: z.boolean().optional(),
+  inlineBase64: z.boolean().optional(),
   ref: z.string().optional(),
   sessionId: z.string().optional(),
   tabId: z.string().optional(),
@@ -196,6 +241,14 @@ export interface BrowserObservationPayload {
   truncated: boolean;
 }
 
+export const BROWSER_TOOL_PERMISSIONS = {
+  ACT: 'browser:act',
+  MEDIA: 'browser:media',
+  READ: 'browser:read',
+  RUN: 'browser:run',
+  SESSION: 'browser:start',
+} as const;
+
 export interface BrowserViewportInfo {
   height: number;
   scrollHeight: number;
@@ -206,6 +259,7 @@ export interface BrowserViewportInfo {
 
 export interface BrowserToolSpec {
   description: string;
+
   name:
     | 'browser_session'
     | 'browser_tabs'
@@ -215,6 +269,7 @@ export interface BrowserToolSpec {
     | 'browser_read'
     | 'browser_run'
     | 'browser_media';
+
   permission: string;
   schema: z.ZodObject<z.ZodRawShape>;
 }
@@ -228,52 +283,54 @@ export const BROWSER_TOOL_SPECS: readonly BrowserToolSpec[] = [
     description:
       'Attach/create/close a session (optional serverId for remote workers), check UI vs browser auth_status, or list BotZVN profiles across servers.',
     name: 'browser_session',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.SESSION,
     schema: BrowserSessionInputSchema,
   },
   {
     description: 'List, open (optionally navigating+observing), select, or close tabs in the session tab group.',
     name: 'browser_tabs',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.ACT,
     schema: BrowserTabsInputSchema,
   },
   {
     description:
       'Navigate (goto/reload/back/forward) with auto-settle and optional initial interactive/overview snapshot.',
     name: 'browser_navigate',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.ACT,
     schema: BrowserNavigateInputSchema,
   },
   {
-    description: 'Capture an ARIA snapshot (interactive, overview, scoped by withinRef, or full) with spill caps.',
+    description:
+      'Capture an ARIA snapshot (interactive, overview, scoped by withinRef, or full) with optional maxDepth and spill caps.',
     name: 'browser_snapshot',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.READ,
     schema: BrowserSnapshotInputSchema,
   },
   {
     description:
-      'Execute one action or a sequential actions[] batch (forms) using observed refs, auto-settle, and bounded diff.',
+      'Execute 1+ sequential actions[] (forms/clicks) using observed refs, auto-settle, and bounded diff.',
     name: 'browser_act',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.ACT,
     schema: BrowserActInputSchema,
   },
   {
     description: 'Read page content (markdown/text/grep/structured) or read a spilled outputRef by grep/slice.',
     name: 'browser_read',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.READ,
     schema: BrowserReadInputSchema,
   },
   {
     description:
-      'Run multi-step browser_js (tab.playwright.* + dom_cua.*) in an isolated QuickJS WASM sandbox (max 30s) sharing observed refs.',
+      'Run multi-step browser_js (tab.playwright.* + dom_cua.*) in QuickJS WASM (default 45s, max 180s) sharing observed refs.',
     name: 'browser_run',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.RUN,
     schema: BrowserRunInputSchema,
   },
   {
-    description: 'Capture screenshot/PDF or handle file upload/download for the active tab.',
+    description:
+      'Capture screenshot/PDF (spilled to file/outputRef by default; inlineBase64 opt-in) or upload files.',
     name: 'browser_media',
-    permission: 'browser:start',
+    permission: BROWSER_TOOL_PERMISSIONS.MEDIA,
     schema: BrowserMediaInputSchema,
   },
 ] as const;

@@ -1,6 +1,6 @@
 import i18n from "./i18n";
-
 import { handleDatabaseNotReady } from "./database-flag";
+
 
 function resolveAuthApiBase(): string {
   const configured = String(import.meta.env?.VITE_AUTH_API_URL || "").replace(/\/+$/, "");
@@ -151,6 +151,23 @@ type RequestConfig = {
 };
 
 let globalConfig: RequestConfig = {};
+
+
+export function getRequestAuthHeaders(baseHeaders?: HeadersInit): Headers {
+  const token = globalConfig.getToken?.();
+  const currentServerId = globalConfig.getServerId?.();
+  const headers = new Headers(baseHeaders || {});
+
+  if (token && token !== "undefined" && token !== "null" && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  if (currentServerId && !headers.has("X-Server-ID")) {
+    headers.set("X-Server-ID", currentServerId);
+  }
+
+  return headers;
+}
 
 
 export function setRequestConfig(config: RequestConfig) {
@@ -369,6 +386,7 @@ async function _doRequest<T>(
     } else if (
       path.startsWith("/api/auth") ||
       path.startsWith("/api/customers") ||
+      path.startsWith("/api/integrity") ||
       path.startsWith("/api/licenses") ||
       path.startsWith("/api/system-roles") ||
       path.startsWith("/api/system-admins") ||
