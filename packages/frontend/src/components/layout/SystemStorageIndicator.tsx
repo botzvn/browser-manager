@@ -3,16 +3,21 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { HardDrive, Layers, Loader2, RotateCcw, Trash2 } from "lucide-react";
-import { AlertOctagon, AlertTriangle, Cpu, ExternalLink } from "lucide-react";
+import { AlertTriangle, Cpu, ExternalLink, HardDrive, Layers, Loader2, RotateCcw, Trash2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { emptySystemTrash, fetchSystemStorage } from "@/features/setup/api";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { SystemStorageResponse } from "@/features/setup/api";
+
+
+const RING_RADIUS = 13;
+const RING_STROKE_WIDTH = 1.75;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 
 function formatBytes(bytes: number, decimals = 1): string {
@@ -94,56 +99,114 @@ export function SystemStorageIndicator() {
 
   const isWarning = status === "warning";
   const isCritical = status === "critical";
+  const clampedPercent = Math.min(100, Math.max(0, Math.round(usedPercent)));
+  const ringDashOffset = RING_CIRCUMFERENCE * (1 - clampedPercent / 100);
+
+  const triggerTitle = disk
+    ? `${t("system.disk", "Disk Storage")}: ${usedPercent}%${
+        isCritical
+          ? ` ${t("system.critical", "Critical")}`
+          : isWarning
+            ? ` ${t("system.warning", "Warning")}`
+            : ""
+      } (${freeFormatted} ${t("system.free", "Free")})`
+    : t("system.storage", "Server Storage");
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className={cn(
-              "group relative flex h-8 items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium shadow-none transition-colors focus:outline-none",
-              isCritical
-                ? "bg-rose-500/10 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
-                : isWarning
-                  ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/15 dark:text-amber-400"
-                  : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700",
-            )}
-            title={
-              disk
-                ? `${t("system.disk", "Disk Storage")}: ${usedPercent}% (${freeFormatted} ${t("system.free", "Free")})`
-                : t("system.storage", "Server Storage")
+    <TooltipProvider delay={150}>
+      <Popover onOpenChange={setOpen} open={open}>
+        <Tooltip disabled={open}>
+          <PopoverTrigger
+            aria-label={triggerTitle}
+            render={
+              <TooltipTrigger
+                render={
+                  <button
+                    className={cn(
+                      "group relative inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 shadow-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-slate-600",
+                      isCritical
+                        ? "bg-rose-500/10 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
+                        : isWarning
+                          ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/15 dark:text-amber-400"
+                          : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700",
+                    )}
+                    type="button"
+                  />
+                }
+              />
             }
-          />
-        }
-      >
-        <span className="relative flex items-center justify-center">
-          {isCritical ? (
-            <AlertOctagon className="h-3.5 w-3.5 text-rose-500 dark:text-rose-400" />
-          ) : isWarning ? (
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
-          ) : (
-            <HardDrive className="h-3.5 w-3.5 text-slate-500 transition-colors group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200" />
-          )}
-        </span>
+          >
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 28 28">
+              <circle
+                className={cn(
+                  isCritical
+                    ? "stroke-rose-500/20"
+                    : isWarning
+                      ? "stroke-amber-500/20"
+                      : "stroke-slate-300/70 dark:stroke-slate-600/60",
+                )}
+                cx="14"
+                cy="14"
+                fill="none"
+                r={RING_RADIUS}
+                strokeWidth={RING_STROKE_WIDTH}
+              />
+              {disk && (
+                <circle
+                  className={cn(
+                    "transition-all duration-500",
+                    isCritical
+                      ? "stroke-rose-500/90 dark:stroke-rose-400"
+                      : isWarning
+                        ? "stroke-amber-500/90 dark:stroke-amber-400"
+                        : "stroke-slate-500 dark:stroke-slate-400",
+                  )}
+                  cx="14"
+                  cy="14"
+                  fill="none"
+                  r={RING_RADIUS}
+                  strokeDasharray={RING_CIRCUMFERENCE}
+                  strokeDashoffset={ringDashOffset}
+                  strokeLinecap={clampedPercent > 0 && clampedPercent < 95 ? "round" : "butt"}
+                  strokeWidth={RING_STROKE_WIDTH}
+                />
+              )}
+            </svg>
 
-        {disk ? (
-          <span className="flex items-center gap-1.5 tabular-nums">
-            <span className="hidden sm:inline">
-              {isCritical
-                ? `${usedPercent}% ${t("system.critical", "Critical")}`
-                : isWarning
-                  ? `${usedPercent}% ${t("system.warning", "Warning")}`
-                  : `${freeFormatted} ${t("system.free", "free")}`}
-            </span>
-            <span className="inline sm:hidden">{`${usedPercent}%`}</span>
-          </span>
-        ) : (
-          <span className="hidden tabular-nums text-slate-400 sm:inline">--</span>
-        )}
-      </PopoverTrigger>
+            {disk ? (
+              <span className="relative flex items-baseline justify-center leading-none tabular-nums">
+                <span className="text-[9px] font-semibold tracking-tighter">{clampedPercent}</span>
+                <span className="text-[6px] font-medium opacity-80">%</span>
+              </span>
+            ) : (
+              <span className="relative text-[9px] font-medium leading-none text-slate-400 tabular-nums">--</span>
+            )}
+          </PopoverTrigger>
+          <TooltipContent align="end" side="bottom" sideOffset={8}>
+            {disk ? (
+              <div className="flex flex-col gap-0.5 tabular-nums">
+                <div className="flex items-center gap-1.5 font-medium">
+                  <span>{t("system.disk", "Disk Storage")}:</span>
+                  <span className={cn(isCritical ? "text-rose-400 dark:text-rose-600" : isWarning && "text-amber-400 dark:text-amber-600")}>
+                    {usedPercent}%
+                    {isCritical
+                      ? ` ${t("system.critical", "Critical")}`
+                      : isWarning
+                        ? ` ${t("system.warning", "Warning")}`
+                        : ""}
+                  </span>
+                </div>
+                <div className="text-[11px] opacity-80">
+                  {usedFormatted} / {totalFormatted} · {freeFormatted} {t("system.free", "Free")}
+                </div>
+              </div>
+            ) : (
+              <span>{t("system.storage", "Server Storage")}</span>
+            )}
+          </TooltipContent>
+        </Tooltip>
 
-      <PopoverContent align="end" sideOffset={8} className="shadow-dropdown bg-popover text-popover-foreground w-80 rounded-2xl border-0 p-4 sm:w-92">
+      <PopoverContent align="end" className="shadow-dropdown bg-popover text-popover-foreground w-80 rounded-2xl border-0 p-4 sm:w-92" sideOffset={8}>
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/40 pb-3">
           <div className="flex items-center gap-2">
@@ -154,7 +217,6 @@ export function SystemStorageIndicator() {
           </div>
           <div className="flex items-center gap-1.5">
             <Badge
-              variant="secondary"
               className={cn(
                 "border-0 px-2 py-0.5 text-[11px] font-medium shadow-none",
                 isCritical
@@ -163,6 +225,7 @@ export function SystemStorageIndicator() {
                     ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
                     : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
               )}
+              variant="secondary"
             >
               {isCritical
                 ? t("system.critical", "Critical")
@@ -171,12 +234,12 @@ export function SystemStorageIndicator() {
                   : t("system.optimal", "Optimal")}
             </Badge>
             <Button
-              variant="ghost"
-              size="icon"
               className="h-7 w-7 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              onClick={() => loadData()}
               disabled={loading}
+              onClick={() => loadData()}
+              size="icon"
               title={t("common.refresh", "Refresh")}
+              variant="ghost"
             >
               <RotateCcw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
             </Button>
@@ -278,11 +341,11 @@ export function SystemStorageIndicator() {
         <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border/40 pt-3">
           {data?.profiles && data.profiles.trash > 0 ? (
             <Button
-              variant="ghost"
-              size="sm"
               className="h-8 rounded-lg border-0 bg-rose-500/10 text-xs text-rose-600 shadow-none hover:bg-rose-500/15 dark:text-rose-400"
-              onClick={handleEmptyTrash}
               disabled={cleaning}
+              onClick={handleEmptyTrash}
+              size="sm"
+              variant="ghost"
             >
               {cleaning ? (
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -298,19 +361,20 @@ export function SystemStorageIndicator() {
           )}
 
           <Button
-            variant="ghost"
-            size="sm"
             className="ml-auto h-8 rounded-lg text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             onClick={() => {
               navigate("/profiles");
               setOpen(false);
             }}
+            size="sm"
+            variant="ghost"
           >
             <span>{t("system.manageProfiles", "Manage Profiles")}</span>
             <ExternalLink className="ml-1 h-3 w-3" />
           </Button>
         </div>
       </PopoverContent>
-    </Popover>
+      </Popover>
+    </TooltipProvider>
   );
 }

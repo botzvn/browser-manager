@@ -7,14 +7,15 @@ import { useShallow } from 'zustand/react/shallow';
 import { Apple, AppWindow, Check, ChevronRight, Chrome, Copy, Cpu, Eraser, Eye, Loader2 } from 'lucide-react';
 import { Monitor, MonitorPlay, MoreVertical, Play, Plus, Settings, Shield, Square, Trash2, X } from 'lucide-react';
 
+import { request } from '@/lib/request';
 import { Button } from '@/components/ui/button';
 import { useUIStore } from '@/store/useUIStore';
 import { cn, copyToClipboard } from '@/lib/utils';
-import { request } from '@/lib/request';
 import { Checkbox } from '@/components/ui/checkbox';
 import { handleApiError } from '@/lib/error-handler';
 import { DataTable } from '@/components/ui/data-table';
 import { TableCell, TableRow } from '@/components/ui/table';
+import { hasActiveSidecarFeature } from '@/lib/sidecar-remote';
 import { DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
@@ -169,7 +170,7 @@ export function ProfileList() {
         const next = { ...prev };
         for (const result of results) {
           if (result.status === 'fulfilled') {
-            const { profileId, contexts } = result.value;
+            const { contexts, profileId } = result.value;
             const visible = contexts.filter((c) => c.state !== 'disposed');
             visible.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
             next[profileId] = visible;
@@ -186,7 +187,8 @@ export function ProfileList() {
   }, []); // stable — reads latest profileIds via ref
 
   React.useEffect(() => {
-    request<Array<{ homeWorkerId: string | null; id: string; snapshotVersion: number }>>('/workers/profiles')
+    if (!hasActiveSidecarFeature('worker-pool')) return;
+    request<Array<{ homeWorkerId: string | null; id: string; snapshotVersion: number }>>('/worker-pool/profiles')
       .then((list) => {
         if (!Array.isArray(list)) return;
         const map: Record<string, { homeWorkerId: string | null; snapshotVersion: number }> = {};
@@ -242,6 +244,32 @@ export function ProfileList() {
     }
   }, []);
 
+  const handleLaunchError = React.useCallback(
+    (err: any, fallbackMessage?: string) => {
+      const errorCode = err?.data?.error?.code || err?.data?.code || err?.code;
+      const rawMessage = String(err?.data?.error?.message || err?.data?.error || err?.message || '');
+      if (errorCode === 'OS_NOT_LINUX') {
+        setDockerGuideOpen(true);
+        return;
+      }
+
+      if (
+        errorCode === 'ERR_0X20_21' ||
+        errorCode === 'ERR_0X20_27' ||
+        errorCode === 'THREAD_LIMIT_REACHED' ||
+        errorCode === 'INTERACTIVE_SLOT_LIMIT' ||
+        /0x20-27|LIMIT_THREAD|concurrent browsers|display-slot limit/i.test(rawMessage)
+      ) {
+        setLimitType(errorCode === 'ERR_0X20_21' ? 'create' : 'run');
+        setShowLimitDialog(true);
+        return;
+      }
+
+      handleApiError(err, fallbackMessage);
+    },
+    [],
+  );
+
   const createSession = React.useCallback(
     async (
       profile: ProfileData,
@@ -288,12 +316,12 @@ export function ProfileList() {
         setExpandedProfileIds((prev) => new Set(prev).add(profile.id));
         await refreshContexts();
       } catch (error) {
-        handleApiError(error);
+        handleLaunchError(error);
       } finally {
         setCreatingSessionFor(null);
       }
     },
-    [contextsByProfile, refreshContexts],
+    [contextsByProfile, handleLaunchError, refreshContexts],
   );
 
   const stopSession = React.useCallback(
@@ -337,7 +365,7 @@ export function ProfileList() {
         await startRuntimeContext(contextId);
         await refreshContexts();
       } catch (err) {
-        handleApiError(err);
+        handleLaunchError(err);
       } finally {
         setSessionActionLoading((prev) => {
           const next = new Set(prev);
@@ -347,7 +375,7 @@ export function ProfileList() {
         });
       }
     },
-    [refreshContexts],
+    [handleLaunchError, refreshContexts],
   );
 
   const deleteSession = React.useCallback(
@@ -407,22 +435,14 @@ export function ProfileList() {
     e.stopPropagation();
     setActionLoading((prev) => new Set([...prev, id]));
     try {
+      await startProfile(id);
       if (autoOpenViewer) {
         const profile = profiles.find((p) => p.id === id);
         remoteViewerManager.open(id, profile);
       }
-      await startProfile(id);
     } catch (err: any) {
       console.error('Start failed:', err);
-      const errorCode = err?.data?.error?.code || err?.data?.code || err?.code;
-      if (errorCode === 'OS_NOT_LINUX') {
-        setDockerGuideOpen(true);
-      } else if (errorCode === 'ERR_0X20_21' || errorCode === 'ERR_0X20_27') {
-        setLimitType(errorCode === 'ERR_0X20_27' ? 'run' : 'create');
-        setShowLimitDialog(true);
-      } else {
-        handleApiError(err, t('list.startFailed', 'Failed to start profile'));
-      }
+      handleLaunchError(err, t('list.startFailed', 'Failed to start profile'));
     } finally {
       setActionLoading((prev) => {
         const next = new Set(prev);
@@ -970,6 +990,7 @@ export function ProfileList() {
       header: () => t('list.notes'),
       cell: ({ row }) => {
         const notes = (row.getValue('notes') as string) || '';
+
         return (
           <div className="max-w-[160px] truncate text-slate-500" title={notes || undefined}>
             {notes || '--'}

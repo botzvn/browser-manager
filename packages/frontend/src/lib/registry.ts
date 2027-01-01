@@ -157,6 +157,10 @@ class FrontendRegistry {
     this.notify();
   }
 
+  hasSlot(name: string): boolean {
+    return this.slots.has(name);
+  }
+
   /**
    * Render slot theo tên, truyền props vào component.
    * Trả về null nếu slot chưa được đăng ký (hành vi mặc định của core build).

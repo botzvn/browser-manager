@@ -15,6 +15,7 @@ export interface SidecarManifest {
   apiPrefixes: string[];
   bin: string;
   bunVersion?: string;
+  capabilities?: string[];
   coreApiVersion: string;
   enabledFeatures: string[];
   healthPath: string;
@@ -32,13 +33,21 @@ export interface SidecarManifest {
 export interface SidecarActivePointer {
   activatedAt: string;
   bundleDir: string;
+  enabled?: boolean;
   id: string;
+  variant: string;
+  version: string;
+}
+
+export interface SidecarInstalledSummary {
+  id?: string;
   variant: string;
   version: string;
 }
 
 export interface SidecarInfo {
   apiPrefixes: string[];
+  capabilities: string[];
   coreApiVersion: string;
   enabledFeatures: string[];
   id: string;
@@ -55,6 +64,7 @@ export interface SidecarInfo {
 
 export interface SidecarRegistryPayload {
   active: SidecarInfo | null;
+  installed?: SidecarInstalledSummary | null;
   slot: 'single';
   status: SidecarStatus;
 }
@@ -68,6 +78,7 @@ export interface SidecarHostOptions {
   maxRestarts?: number;
   restartWindowMs?: number;
   runtimeDir: string;
+  sessionSecret?: string;
   verifyBunRuntime?: (bunPath: string, manifest: SidecarManifest) => boolean;
   verifySignature?: (manifest: SidecarManifest, binPath: string) => boolean;
 }

@@ -27,23 +27,18 @@ Web-based browser profile manager for BotZVN — create, manage, and launch brow
 ### Requirements
 
 - Docker Engine 24+ (or Docker Desktop)
-- A BotZVN token (`BOTZVN_TOKEN`) unless each profile stores its own token
 
 ### Quick Start with Docker
 
 ```bash
 docker run -d \
   --name botzvn \
-  --platform linux/amd64 \
   -p 8080:8080 \
-  --shm-size 1g \
   -v botzvn-data:/data \
   botzvn/browser-aio:latest
 ```
 
 Access the management UI at: **http://localhost:8080**
-
-> **Note:** The `--platform linux/amd64` flag is required on hosts with non-x86_64/amd64 CPU architectures (e.g. Apple Silicon M1/M2/M3, AWS Graviton). It is not needed on standard x86_64/amd64 machines.
 
 ### Running with Docker Compose
 
@@ -53,22 +48,22 @@ Create a `docker-compose.yml` file:
 services:
   botzvn:
     image: botzvn/browser-aio:latest
-    platform: linux/amd64
     container_name: botzvn
     restart: unless-stopped
     ports:
       - "8080:8080"
-    shm_size: 1g
     volumes:
       - ./data:/data
     environment:
-      - BOTZVN_TOKEN=${BOTZVN_TOKEN}
+      - BOTZVN_WORKER_URL=${BOTZVN_WORKER_URL}
+      - BOTZVN_WORKER_TOKEN=${BOTZVN_WORKER_TOKEN}
 ```
 
 Create a `.env` file:
 
 ```env
-BOTZVN_TOKEN=<your_token>
+BOTZVN_WORKER_URL=http://127.0.0.1:18085
+BOTZVN_WORKER_TOKEN=
 ```
 
 Start the service:
@@ -81,7 +76,6 @@ docker compose up -d
 
 | Variable                | Default                             | Description                                               |
 | ----------------------- | ----------------------------------- | --------------------------------------------------------- |
-| `BOTZVN_TOKEN`          | _(empty)_                           | BotZVN token used to authenticate when launching browsers |
 | `PORT` / `MANAGER_PORT` | `8080`                              | HTTP server port                                          |
 | `MANAGER_DATA_DIR`      | `.botzvn-manager`                   | Root data directory                                       |
 | `PROFILES_DIR`          | `.botzvn-manager/profiles`          | Browser profile storage directory                         |
@@ -89,10 +83,8 @@ docker compose up -d
 | `SQLITE_FILE`           | `.botzvn-manager/botzvn-manager.db` | SQLite database path                                      |
 | `SCREEN_WIDTH`          | `1365`                              | Default browser screen width                              |
 | `SCREEN_HEIGHT`         | `768`                               | Default browser screen height                             |
-| `CDP_PORT_BASE`         | `9300`                              | Starting CDP port (range: 9300–9499)                      |
-| `VNC_PORT_BASE`         | `5900`                              | Starting VNC port (range: 5900–6099)                      |
-| `VIEW_IDLE_MS`          | `30000`                             | Idle timeout before closing a VNC view (ms)               |
-| `BROWSER_PATH`          | `browser/botzvn`                    | Path to the Chromium binary                               |
+| `BOTZVN_WORKER_URL`     | `http://127.0.0.1:18085`            | Browser worker HTTP endpoint                              |
+| `BOTZVN_WORKER_TOKEN`   | *(empty)*                           | Bearer token for browser worker                           |
 
 ### Data Structure
 
@@ -160,7 +152,6 @@ browser-manager/
 │               ├── vi/       ← Vietnamese (vi)
 │               └── en/       ← English (en)
 │
-├── dev.sh                    ← Dev environment startup script
 ├── package.json              ← Workspace root
 └── pnpm-workspace.yaml
 ```
@@ -172,60 +163,42 @@ browser-manager/
 ```bash
 git clone <repo-url> browser-manager
 cd browser-manager
-./dev.sh setup
+pnpm install
 ```
-
-The `setup` command will automatically:
-
-- Copy `.env.example` to `.env` if not already present
-- Run `pnpm install`
-- Build the `better-sqlite3` native addon
 
 **2. Configure `.env`:**
 
 ```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+```
+
+```bash
 # apps/api/.env
-BOTZVN_TOKEN=<your_token>
-BROWSER_PATH=/path/to/botzvn   # Path to the Chromium binary
+BOTZVN_WORKER_URL=http://127.0.0.1:18085
+BOTZVN_WORKER_TOKEN=<your_worker_token>
 ```
 
 ### Running in Dev Mode
 
+Core runs as a pure Node.js control plane (no Docker required for backend dev). Point it at a running `botzvn/browser-worker` container for browser execution:
+
 ```bash
 # Start both API and Web dev servers
-./dev.sh
+pnpm dev
 
-# Start API server only (port 8080)
-./dev.sh api
-
-# Start Web dev server only (port 5173)
-./dev.sh web
+# Or run separately
+pnpm dev:api   # API control plane (native Node, default port 8082)
+pnpm dev:web   # Web dev server (default port 6789)
 ```
 
 | Server | URL                   | Description                  |
 | ------ | --------------------- | ---------------------------- |
-| API    | http://localhost:8080 | Express REST API + WebSocket |
-| Web    | http://localhost:5173 | Vite dev server (hot reload) |
+| API    | http://localhost:8082 | Express REST API + WebSocket |
+| Web    | http://localhost:6789 | Vite dev server (hot reload) |
 
-The script automatically:
-
-- Loads nvm and the correct Node.js version from `.nvmrc`
-- Creates `.env` from `.env.example` if not present
-- Rebuilds native addons if needed
-- Frees occupied ports before starting
-
-### Build the production image
-
-Download `botzvn-linux-x64.tar.gz` from the BotZVN Browser GitHub Releases page, then build:
+### Build the Control Plane Docker image
 
 ```bash
-mkdir -p browser
-cp /path/to/botzvn-linux-x64.tar.gz ./browser/
-./scripts/build-image.sh
-```
-
-The script extracts the runtime bundle and checks the `botzvn` binary before building. To use a different runtime-base tag:
-
-```bash
-BOTZVN_BASE_IMAGE=botzvn/browser-base:latest ./scripts/build-image.sh v1.0.0
+docker build -f docker/Dockerfile -t botzvn/manager-core:latest .
 ```

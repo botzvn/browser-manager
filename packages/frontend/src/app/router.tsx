@@ -7,6 +7,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 
 import { registry } from '../lib/registry';
 import { ProxyPage } from '../features/proxy/ProxyPage.page';
+import { WorkersPage } from '../features/workers/WorkersPage';
 import { ApiDocsPage } from '../features/api-docs/ApiDocsPage';
 import { GroupsPage } from '../features/groups/GroupsPage.page';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -66,6 +67,7 @@ export function AppRouter() {
         <Route element={<ProxyPage />} path="proxy" />
         <Route element={<GroupsPage />} path="groups" />
         <Route element={<ApiDocsPage />} path="developer" />
+        <Route element={<WorkersPage />} path="workers" />
         <Route element={<SettingsPage />} path="settings" />
 
         {mainRoutes.map((route: any, idx: number) => (

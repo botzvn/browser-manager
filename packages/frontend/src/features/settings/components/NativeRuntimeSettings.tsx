@@ -67,7 +67,7 @@ const GUIDE_STEPS = [
 function PoolSnapshotCard({ snapshot }: { snapshot: PoolSnapshot }) {
   if (!snapshot.enabled) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
+      <div className="flex items-center gap-2 rounded-xl border-0 bg-slate-100/70 px-4 py-3 shadow-none dark:bg-slate-800/50">
         <ShieldOff className="h-4 w-4 text-slate-400" />
         <span className="text-sm text-slate-500">
           Native session scheduler is unavailable. This does not change the Runtime Mode configured on each profile.
@@ -96,7 +96,7 @@ function PoolSnapshotCard({ snapshot }: { snapshot: PoolSnapshot }) {
         ].map(({ color, label, value }) => (
           <div
             key={label}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-center dark:border-slate-700 dark:bg-slate-800/50"
+            className="rounded-xl border-0 bg-slate-100/70 px-3 py-2.5 text-center shadow-none dark:bg-slate-800/50"
           >
             <div className={`text-lg font-bold ${color}`}>{value}</div>
             <div className="text-[10px] text-slate-500">{label}</div>
@@ -110,9 +110,9 @@ function PoolSnapshotCard({ snapshot }: { snapshot: PoolSnapshot }) {
           {families.map(([family, stats]) => (
             <div
               key={family}
-              className="rounded-lg border border-slate-100 bg-white px-3 py-2.5 dark:border-slate-700/50 dark:bg-slate-900/50"
+              className="space-y-1.5 rounded-xl border-0 bg-slate-100/60 px-3.5 py-2.5 shadow-none dark:bg-slate-800/40"
             >
-              <div className="mb-1.5 flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
                 <Server className="h-3 w-3 text-slate-400" />
                 <span className="font-mono text-xs font-medium text-slate-600 dark:text-slate-300">{family}</span>
               </div>
@@ -214,9 +214,9 @@ function HostListPanel() {
   if (hosts.length === 0)
 
     return (
-      <div className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center dark:border-slate-700">
-        <Server className="mx-auto mb-2 h-6 w-6 text-slate-300" />
-        <p className="text-sm text-slate-400">No active Runtime Hosts</p>
+      <div className="rounded-2xl border-0 bg-slate-100/70 px-4 py-8 text-center shadow-none dark:bg-slate-800/40">
+        <Server className="mx-auto mb-2 h-6 w-6 text-slate-300 dark:text-slate-600" />
+        <p className="text-sm text-slate-500 dark:text-slate-400">No active Runtime Hosts</p>
         <p className="mt-1 text-xs text-slate-400">Host sẽ tự tạo khi bạn chạy một profile dùng Chia sẻ trình duyệt.</p>
       </div>
     );
@@ -230,10 +230,10 @@ function HostListPanel() {
         return (
           <div
             key={host.id}
-            className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+            className="overflow-hidden rounded-xl border-0 bg-slate-100/60 shadow-none dark:bg-slate-800/40"
           >
             {/* Host header */}
-            <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/50 px-4 py-2.5 dark:border-slate-700/50 dark:bg-slate-800/30">
+            <div className="flex items-center gap-2 px-4 pt-3 pb-2">
               <span
                 className={`h-2 w-2 shrink-0 rounded-full ${host.status === 'ready' ? 'bg-emerald-400' : host.status === 'stopped' ? 'bg-slate-400' : 'animate-pulse bg-amber-400'}`}
                 title={`Status: ${host.status}`}
@@ -286,11 +286,14 @@ function HostListPanel() {
 
             {/* Contexts */}
             {ctxs.length === 0 ? (
-              <div className="px-4 py-3 text-xs text-slate-400">No contexts</div>
+              <div className="px-4 pb-3 text-xs text-slate-400">No contexts</div>
             ) : (
-              <div className="divide-y divide-slate-50 dark:divide-slate-800">
+              <div className="space-y-1 px-2 pb-2">
                 {ctxs.map((ctx) => (
-                  <div key={ctx.id} className="flex items-center gap-2 px-4 py-2">
+                  <div
+                    key={ctx.id}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/70 dark:hover:bg-slate-700/40"
+                  >
                     <RuntimeContextStatusBadge
                       state={ctx.state}
                       nativeFingerprint={ctx.nativeFingerprint}
@@ -449,12 +452,12 @@ export function NativeRuntimeSettings() {
       description="Chẩn đoán RuntimeHost và Native sessions. Profile tự chọn cách chạy trong Profile Editor."
     >
       {/* Status banner */}
-      <div className="px-6 py-4">
+      <div className="px-6">
         <div
-          className={`flex items-center gap-2.5 rounded-lg px-4 py-3 text-sm ${
+          className={`flex items-center gap-2.5 rounded-xl border-0 px-4 py-3 text-sm shadow-none ${
             isEnabled
-              ? 'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-700/30 dark:bg-emerald-900/20 dark:text-emerald-300'
-              : 'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400'
+              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : 'bg-slate-100/70 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400'
           }`}
         >
           {isEnabled ? (
@@ -462,7 +465,7 @@ export function NativeRuntimeSettings() {
           ) : (
             <AlertTriangle className="h-4 w-4 shrink-0 text-slate-400" />
           )}
-          <span>
+          <span className="min-w-0 flex-1">
             {isEnabled
               ? snapshot?.totalHosts
                 ? `Native sessions đang hoạt động — ${snapshot.totalHosts} host`
@@ -472,7 +475,7 @@ export function NativeRuntimeSettings() {
           <Button
             variant="ghost"
             size="icon"
-            className="ml-auto h-6 w-6 text-slate-400"
+            className="h-6 w-6 shrink-0 text-slate-400"
             onClick={handleRefresh}
             title="Refresh status"
           >
@@ -482,39 +485,39 @@ export function NativeRuntimeSettings() {
       </div>
 
       {/* Default Runtime Mode Setting */}
-      <div className="border-t border-slate-100 px-6 py-4 dark:border-slate-700/50">
-        <div className="mb-3 flex items-center justify-between">
-          <div>
+      <div className="space-y-3 px-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-0.5">
             <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
               Cách chạy mặc định (Default Runtime Mode)
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Chọn cách chạy mặc định cho các profile mới tạo nếu không chọn thủ công trong Profile Editor.
             </p>
           </div>
           {savingDefault && (
-            <span className="flex items-center gap-1.5 text-xs text-slate-400">
+            <span className="flex shrink-0 items-center gap-1.5 text-xs text-slate-400">
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang lưu…
             </span>
           )}
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-1.5 rounded-xl border-0 bg-slate-100/70 p-1.5 shadow-none sm:grid-cols-2 dark:bg-slate-800/50">
           <button
             type="button"
             onClick={() => handleDefaultRuntimeModeChange('dedicated_process')}
-            className={`flex cursor-pointer flex-col items-start rounded-xl border p-3.5 text-left transition-all ${
+            className={`focus-visible:ring-ring/40 flex cursor-pointer flex-col items-start gap-1 rounded-lg border-0 p-3 text-left shadow-none transition-colors outline-none focus:outline-none focus-visible:ring-2 ${
               defaultRuntimeMode === 'dedicated_process'
-                ? 'border-primary bg-primary/5 ring-primary dark:bg-primary/10 ring-1'
-                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'
+                ? 'bg-white dark:bg-slate-700/80'
+                : 'bg-transparent hover:bg-white/60 dark:hover:bg-slate-700/40'
             }`}
           >
-            <div className="flex w-full items-center justify-between">
-              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">⚙️ Trình duyệt riêng</span>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">⚙️ Trình duyệt riêng</span>
+              <span className="rounded-md border-0 bg-slate-200/60 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 shadow-none dark:bg-slate-600/50 dark:text-slate-200">
                 Mặc định hệ thống
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Mỗi profile chạy Chromium process riêng biệt. Cách ly hoàn toàn, hỗ trợ extension và debug độc lập.
             </p>
           </button>
@@ -522,19 +525,19 @@ export function NativeRuntimeSettings() {
           <button
             type="button"
             onClick={() => handleDefaultRuntimeModeChange('native_context')}
-            className={`flex cursor-pointer flex-col items-start rounded-xl border p-3.5 text-left transition-all ${
+            className={`focus-visible:ring-ring/40 flex cursor-pointer flex-col items-start gap-1 rounded-lg border-0 p-3 text-left shadow-none transition-colors outline-none focus:outline-none focus-visible:ring-2 ${
               defaultRuntimeMode === 'native_context'
-                ? 'border-primary bg-primary/5 ring-primary dark:bg-primary/10 ring-1'
-                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900'
+                ? 'bg-white dark:bg-slate-700/80'
+                : 'bg-transparent hover:bg-white/60 dark:hover:bg-slate-700/40'
             }`}
           >
-            <div className="flex w-full items-center justify-between">
-              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">🛡️ Chia sẻ trình duyệt</span>
-              <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">🛡️ Chia sẻ trình duyệt</span>
+              <span className="rounded-md border-0 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 shadow-none dark:text-emerald-400">
                 Tiết kiệm RAM
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Nhiều session chia sẻ cùng browser process qua Native Context. Tiết kiệm tài nguyên cho tác vụ số lượng
               lớn.
             </p>
@@ -544,14 +547,14 @@ export function NativeRuntimeSettings() {
 
       {/* Experimental Features Toggle (requires settings:experimental permission) */}
       {hasExperimentalPermission && (
-        <div className="border-t border-slate-100 px-6 py-4 dark:border-slate-700/50">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5 pr-4">
+        <div className="px-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
               <div className="flex items-center gap-2">
                 <h3 className="text-xs font-semibold tracking-wide text-slate-700 uppercase dark:text-slate-300">
                   Chế độ thử nghiệm (Experimental Features)
                 </h3>
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">
+                <span className="rounded-md border-0 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 shadow-none dark:text-amber-400">
                   Thử nghiệm
                 </span>
               </div>
@@ -560,7 +563,7 @@ export function NativeRuntimeSettings() {
                 Scale Mode).
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {savingExperimental && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />}
               <Switch
                 id="experimental-mode-switch"
@@ -574,17 +577,17 @@ export function NativeRuntimeSettings() {
       )}
 
       {/* How-to guide */}
-      <div className="border-t border-slate-100 px-6 py-4 dark:border-slate-700/50">
-        <h3 className="mb-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">Cách sử dụng</h3>
+      <div className="space-y-3 px-6">
+        <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Cách sử dụng</h3>
         <div className="space-y-4">
           {GUIDE_STEPS.map(({ code, description, step, title }) => (
             <div key={step} className="flex gap-3">
-              <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+              <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-0 bg-slate-100/80 text-[10px] font-bold text-slate-600 shadow-none dark:bg-slate-800 dark:text-slate-300">
                 {step}
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{title}</p>
-                <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+                <p className="text-xs text-slate-500">{description}</p>
                 {code && <CodeSnippet code={code} />}
               </div>
             </div>
@@ -593,8 +596,8 @@ export function NativeRuntimeSettings() {
       </div>
 
       {/* Pool snapshot */}
-      <div className="border-t border-slate-100 px-6 py-4 dark:border-slate-700/50">
-        <div className="mb-3 flex items-center justify-between">
+      <div className="space-y-3 px-6">
+        <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Pool Status</h3>
           <Button variant="ghost" size="sm" className="h-6 px-2 text-xs text-slate-400" onClick={handleRefresh}>
             <RefreshCw className={`mr-1 h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
@@ -611,8 +614,8 @@ export function NativeRuntimeSettings() {
       </div>
 
       {/* Active hosts / contexts */}
-      <div className="border-t border-slate-100 px-6 py-4 dark:border-slate-700/50">
-        <div className="mb-3 flex items-center justify-between">
+      <div className="space-y-3 px-6">
+        <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Active Hosts &amp; Contexts</h3>
           <span className="text-[10px] text-slate-400">auto-refresh 5s</span>
         </div>

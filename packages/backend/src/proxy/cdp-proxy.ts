@@ -1,171 +1,137 @@
-import WebSocket from "ws";
-import { WebSocketServer } from "ws";
+import WebSocket from 'ws';
+import { WebSocketServer } from 'ws';
 
-import { logger as getLogger } from "../utils/logger.js";
-import { browserScopeFromTargetUrl, CdpDocumentQuietGate, pageTargetIdFromTargetUrl } from "./cdp-document-quiet-gate.js";
+import { logger as getLogger } from '../utils/logger.js';
 
-const logger = getLogger("core");
+import type { WorkerRuntimeClient } from '../runtime/worker-runtime-client.js';
 
-const MAX_CONNECTING_QUEUE_ITEMS = 512;
-const MAX_CONNECTING_QUEUE_BYTES = 4 * 1024 * 1024;
-const MAX_WS_BUFFERED_BYTES = 16 * 1024 * 1024;
+const logger = getLogger('core');
 
-
-function getFrameByteLength(data: unknown): number {
-  if (Buffer.isBuffer(data)) return data.byteLength;
-  if (typeof data === "string") return Buffer.byteLength(data);
-  if (data instanceof ArrayBuffer) return data.byteLength;
-  if (ArrayBuffer.isView(data)) return data.byteLength;
-  return 0;
-}
-
-interface RuntimeInfo {
-  cdpPort: number;
-}
-
-interface RuntimeManager {
-  get(profileId: string): RuntimeInfo | null | undefined;
-}
+const PROFILE_CDP_WS_RE = /^\/api\/(?:v1\/)?profiles\/([^/]+)\/cdp(\/devtools\/.+)$/u;
+const CONTEXT_CDP_WS_RE = /^\/api\/(?:v1\/)?runtime-contexts\/([^/]+)\/cdp(\/devtools\/.+)$/u;
 
 interface UpgradeRequest {
   url?: string;
 }
 
 interface UpgradeSocket {
+  destroyed?: boolean;
   destroy(): void;
   write(data: string): void;
 }
 
-interface QueuedMessage {
-  data: unknown;
-  isBinary: boolean;
+
+function toWsBase(workerUrl: string): string {
+  return workerUrl.trim().replace(/\/+$/u, '').replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
+}
+
+
+function rejectUpgrade(socket: UpgradeSocket, status: number, reason: string): void {
+  if (!socket.destroyed) {
+    socket.write(`HTTP/1.1 ${status} ${reason}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  }
+  socket.destroy();
 }
 
 
 export class CdpWsBridge {
-  declare runtimeManager: RuntimeManager;
-  declare wss: WebSocketServer;
+  private readonly runtimeManager: WorkerRuntimeClient | null;
+  private readonly wss = new WebSocketServer({ noServer: true });
 
-  constructor(runtimeManager: RuntimeManager) {
-    this.runtimeManager = runtimeManager;
-    this.wss = new WebSocketServer({ noServer: true });
+  constructor(runtimeManager?: WorkerRuntimeClient) {
+    this.runtimeManager = runtimeManager ?? null;
 
-    this.wss.on("connection", (clientWs, _request, targetUrl) => {
-      this.bridge(clientWs, String(targetUrl));
+    this.wss.on('connection', (clientWs, _req, targetUrl, token) => {
+      this.relay(clientWs, String(targetUrl), typeof token === 'string' ? token : '');
     });
   }
 
   handleUpgrade(request: UpgradeRequest, socket: UpgradeSocket, head: Buffer): boolean {
-    const url = new URL(request.url || "", "http://localhost");
-    const match = url.pathname.match(/^\/api\/(?:v1\/)?profiles\/([^/]+)\/cdp(\/devtools\/.+)$/);
-    if (!match) return false;
-    const profileId = decodeURIComponent(match[1]!);
-    const runtime = this.runtimeManager.get(profileId);
-    if (!runtime) {
-      socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
-      socket.destroy();
+    const url = new URL(request.url || '', 'http://localhost');
+    const profileMatch = PROFILE_CDP_WS_RE.exec(url.pathname);
+    const contextMatch = CONTEXT_CDP_WS_RE.exec(url.pathname);
+    if (!profileMatch && !contextMatch) return false;
+
+    if (!this.runtimeManager) {
+      rejectUpgrade(socket, 503, 'Service Unavailable');
       return true;
     }
-    const targetUrl = `ws://127.0.0.1:${runtime.cdpPort}${match[2]}${url.search}`;
 
-    this.wss.handleUpgrade(request, socket, head, (ws) => {
-      this.wss.emit("connection", ws, request, targetUrl);
-    });
+    const contextId = contextMatch ? decodeURIComponent(contextMatch[1] ?? '') : undefined;
+    const profileId = profileMatch ? decodeURIComponent(profileMatch[1] ?? '') : undefined;
+    const devtoolsPath = (profileMatch?.[2] ?? contextMatch?.[2] ?? '') + url.search;
+
+    void this.runtimeManager
+      .resolveWorkerForStream({ contextId, profileId })
+      .then((worker) => {
+        if (!worker?.url) {
+          rejectUpgrade(socket, 503, 'Service Unavailable');
+          return;
+        }
+        if (socket.destroyed) return;
+
+        const wsBase = toWsBase(worker.url);
+
+        const targetUrl = contextId
+          ? `${wsBase}/v1/runtime-contexts/${encodeURIComponent(contextId)}/cdp${devtoolsPath}`
+          : `${wsBase}/v1/profiles/${encodeURIComponent(profileId ?? '')}/cdp${devtoolsPath}`;
+
+        this.wss.handleUpgrade(request, socket, head, (ws) => {
+          this.wss.emit('connection', ws, request, targetUrl, worker.token);
+        });
+      })
+      .catch(() => {
+        rejectUpgrade(socket, 502, 'Bad Gateway');
+      });
 
     return true;
   }
 
-  bridge(clientWs: WebSocket, targetUrl: string): void {
-    const targetWs = new WebSocket(targetUrl);
-    targetWs.binaryType = "arraybuffer";
-    const queue: QueuedMessage[] = [];
-    let queuedBytes = 0;
+  private relay(clientWs: WebSocket, targetUrl: string, token: string): void {
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
 
-    const clearQueue = (): void => {
-      queue.length = 0;
-      queuedBytes = 0;
+    const upstreamWs = new WebSocket(targetUrl, { headers });
+    const pending: Array<{ data: ArrayBuffer | Buffer | string; isBinary: boolean }> = [];
+    let closed = false;
+
+    const closeBoth = (): void => {
+      if (closed) return;
+      closed = true;
+      pending.length = 0;
+      if (clientWs.readyState === WebSocket.OPEN || clientWs.readyState === WebSocket.CONNECTING) clientWs.close();
+      if (upstreamWs.readyState === WebSocket.OPEN || upstreamWs.readyState === WebSocket.CONNECTING) upstreamWs.close();
     };
 
-    const forwardToTarget = (data: unknown, isBinary: boolean): void => {
-      if (targetWs.readyState === WebSocket.OPEN) {
-        if ((targetWs.bufferedAmount ?? 0) >= MAX_WS_BUFFERED_BYTES) {
-          clearQueue();
-          clientWs.close(1009, "CDP target buffer overflow");
-          targetWs.close();
-          return;
+    upstreamWs.on('open', () => {
+      for (const item of pending.splice(0)) {
+        if (upstreamWs.readyState === WebSocket.OPEN) {
+          upstreamWs.send(item.data, { binary: item.isBinary });
         }
-        targetWs.send(data as Buffer, { binary: isBinary });
-      } else if (targetWs.readyState === WebSocket.CONNECTING) {
-        const frameBytes = getFrameByteLength(data);
-        if (queue.length >= MAX_CONNECTING_QUEUE_ITEMS || queuedBytes + frameBytes > MAX_CONNECTING_QUEUE_BYTES) {
-          clearQueue();
-          clientWs.close(1009, "CDP connecting queue overflow");
-          targetWs.close();
-          return;
-        }
-        queuedBytes += frameBytes;
-        queue.push({ data, isBinary });
       }
-    };
-
-    const quietGate = new CdpDocumentQuietGate({
-      browserScope: browserScopeFromTargetUrl(targetUrl),
-      pageTargetId: pageTargetIdFromTargetUrl(targetUrl),
-      send: forwardToTarget,
-      onHold: ({ method, targetId, waitMs }) =>
-        logger.info(`[CDP] document quiet window: holding ${method} on ${targetId.slice(0, 8)} for ${waitMs}ms`),
     });
 
-    targetWs.onopen = () => {
-      logger.info(`[CDP] targetWs open, queue size: ${queue.length}`);
-      while (queue.length > 0) {
-        const item = queue.shift();
-        if (item) targetWs.send(item.data, { binary: item.isBinary });
+    upstreamWs.on('message', (data, isBinary) => {
+      if (clientWs.readyState === WebSocket.OPEN) {
+        clientWs.send(data, { binary: isBinary });
       }
-      queuedBytes = 0;
-    };
+    });
 
-    targetWs.onmessage = (event) => {
-      quietGate.observeTargetMessage(event.data);
-      if (clientWs.readyState !== WebSocket.OPEN) return;
-      if ((clientWs.bufferedAmount ?? 0) >= MAX_WS_BUFFERED_BYTES) {
-        clearQueue();
-        clientWs.close(1009, "CDP client buffer overflow");
-        targetWs.close();
-        return;
+    clientWs.on('message', (data, isBinary) => {
+      if (upstreamWs.readyState === WebSocket.OPEN) {
+        upstreamWs.send(data, { binary: isBinary });
+      } else if (upstreamWs.readyState === WebSocket.CONNECTING) {
+        pending.push({ data, isBinary });
       }
-      clientWs.send(event.data, { binary: event.isBinary || typeof event.data !== "string" });
-    };
-
-    targetWs.onerror = (error) => {
-      clearQueue();
-      logger.error(`[CDP] targetWs error:`, error.message);
-      if (clientWs.readyState === WebSocket.OPEN) clientWs.close(1011, "CDP target error");
-    };
-
-    targetWs.onclose = () => {
-      clearQueue();
-      logger.info(`[CDP] targetWs closed`);
-      if (clientWs.readyState === WebSocket.OPEN) clientWs.close();
-    };
-
-    clientWs.on("message", (data, isBinary) => {
-      if (quietGate.handleClientMessage(data, isBinary)) return;
-      forwardToTarget(data, isBinary);
     });
 
-    clientWs.on("close", () => {
-      quietGate.dispose();
-      clearQueue();
-      logger.info(`[CDP] clientWs closed`);
-      targetWs.close();
+    upstreamWs.on('error', (error) => {
+      logger.warn(`[CdpWsBridge] Upstream error: ${error.message}`);
+      closeBoth();
     });
 
-    clientWs.on("error", (error) => {
-      quietGate.dispose();
-      clearQueue();
-      logger.error(`[CDP] clientWs error:`, error);
-      targetWs.close();
-    });
+    clientWs.on('error', closeBoth);
+    upstreamWs.on('close', closeBoth);
+    clientWs.on('close', closeBoth);
   }
 }

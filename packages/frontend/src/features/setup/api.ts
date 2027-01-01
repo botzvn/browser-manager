@@ -19,6 +19,12 @@ export type DatabaseSetupStatus = {
 export type SetupStatusResponse = {
   ok: boolean;
   database: DatabaseSetupStatus;
+  worker?: {
+    configured: boolean;
+    hasToken: boolean;
+    source: 'env' | 'none' | 'settings';
+    workerUrl: string;
+  };
   defaults?: {
     experimentalMode?: boolean;
     memoryMode: string;
@@ -33,6 +39,7 @@ export type ConfigureDatabasePayload =
 
 
 let setupStatus: Promise<SetupStatusResponse> | null = null;
+
 
 /** The status only changes through the two configure calls below, so one response serves the whole page lifetime. */
 export function fetchSetupStatus() {
@@ -118,6 +125,43 @@ export type SystemStorageResponse = {
   };
   serverTime: string;
 };
+
+export type WorkerConfigResponse = {
+  ok: boolean;
+  configured: boolean;
+  workerUrl: string;
+  hasToken: boolean;
+  source: 'env' | 'none' | 'settings';
+};
+
+export type WorkerTestResponse = {
+  ok: boolean;
+  healthOk: boolean;
+  readyOk: boolean;
+  workerUrl: string;
+  error?: string;
+};
+
+
+export function fetchWorkerConfig() {
+  return request<WorkerConfigResponse>('/setup/worker');
+}
+
+
+export function configureWorker(payload: { clearToken?: boolean; workerToken?: string; workerUrl: string }) {
+  return request<WorkerConfigResponse>('/setup/worker', {
+    body: JSON.stringify(payload),
+    method: 'POST',
+  }).finally(forgetSetupStatus);
+}
+
+
+export function testWorkerConnection(payload?: { workerToken?: string; workerUrl?: string }) {
+  return request<WorkerTestResponse>('/setup/worker/test', {
+    body: JSON.stringify(payload ?? {}),
+    method: 'POST',
+  });
+}
 
 
 export function fetchSystemStorage() {

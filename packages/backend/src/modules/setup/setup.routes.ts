@@ -9,9 +9,10 @@ import { getErrorMessage } from '../../errors.js';
 import { asyncHandler } from '../../utils/http.js';
 import { databaseManager } from '../../database.js';
 import { logger as getLogger } from '../../utils/logger.js';
+import { validateWorkerUrl } from '../workers/workers.service.js';
 import { normalizeResourceSavingMode } from '../profiles/profiles.service.js';
-import { profilesRepository, runtimeManager, settingsRepository } from '../../context.js';
 import { normalizeMemoryMode, normalizeRenderingStrategy } from '../profiles/profiles.service.js';
+import { profilesRepository, runtimeManager, settingsRepository, workersRepository } from '../../context.js';
 
 import type { DatabaseSetupInput } from '../../database.interface.js';
 
@@ -162,12 +163,127 @@ router.get(
 
     res.json({
       disk,
-      botzvnPath: config.botzvnPath,
+      workerConfigured: runtimeManager.isConfigured(),
+      workerSource: runtimeManager.configSource,
+      workerUrl: runtimeManager.getWorkerUrl() || null,
       database: databaseManager.publicSetup(),
       ok: true,
       profilesTotal: stats.active,
-      runningCount: runtimeManager.running?.size ?? 0,
+      runningCount: runtimeManager.running.size,
     });
+  }),
+);
+
+
+router.get(
+  "/setup/worker",
+  asyncHandler(async (_req, res) => {
+    const defaultWorker = databaseManager.db ? await workersRepository?.getDefaultWithSecret().catch(() => null) : null;
+    if (defaultWorker) {
+      res.json({
+        configured: true,
+        hasToken: Boolean(defaultWorker.token),
+        id: defaultWorker.id,
+        name: defaultWorker.name,
+        ok: true,
+        source: defaultWorker.source,
+        workerUrl: defaultWorker.url,
+      });
+
+      return;
+    }
+
+    res.json({
+      configured: runtimeManager.isConfigured(),
+      hasToken: runtimeManager.hasToken(),
+      ok: true,
+      source: runtimeManager.configSource,
+      workerUrl: runtimeManager.getWorkerUrl(),
+    });
+  }),
+);
+
+router.post(
+  "/setup/worker",
+  asyncHandler(async (req, res) => {
+    const body = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as Record<string, unknown>;
+    const rawUrl = typeof body.workerUrl === 'string' ? body.workerUrl.trim().replace(/\/+$/, '') : '';
+    const clearToken = body.clearToken === true;
+    const rawToken = typeof body.workerToken === 'string' ? body.workerToken.trim() : undefined;
+
+    if (rawUrl) {
+      const check = validateWorkerUrl(rawUrl);
+      if (!check.ok) {
+        res.status(400).json({ error: check.error });
+        return;
+      }
+    }
+
+    if (databaseManager.db && workersRepository) {
+      const existing = await workersRepository.getDefaultWithSecret();
+      if (!rawUrl) {
+        if (existing) await workersRepository.delete(existing.id);
+      } else if (existing) {
+        await workersRepository.update(existing.id, {
+          clearToken,
+          isDefault: true,
+          source: 'ui',
+          token: rawToken,
+          url: rawUrl,
+        });
+      } else {
+        await workersRepository.create({
+          id: 'default',
+          isDefault: true,
+          name: 'Primary Worker',
+          source: 'ui',
+          token: clearToken ? '' : rawToken,
+          url: rawUrl,
+        });
+      }
+    }
+
+    const nextToken = clearToken ? '' : rawToken || undefined;
+
+    runtimeManager.configure({
+      source: rawUrl ? 'settings' : 'none',
+      workerUrl: rawUrl,
+      ...(nextToken !== undefined ? { token: nextToken } : {}),
+    });
+
+    if (rawUrl) {
+      await runtimeManager.reconcile();
+    } else {
+      await runtimeManager.cleanupAll();
+    }
+
+    res.json({
+      configured: runtimeManager.isConfigured(),
+      hasToken: runtimeManager.hasToken(),
+      ok: true,
+      source: runtimeManager.configSource,
+      workerUrl: runtimeManager.getWorkerUrl(),
+    });
+  }),
+);
+
+router.post(
+  "/setup/worker/test",
+  asyncHandler(async (req, res) => {
+    const body = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as Record<string, unknown>;
+    const rawUrl = typeof body.workerUrl === 'string' ? body.workerUrl.trim() : undefined;
+    const rawToken = typeof body.workerToken === 'string' && body.workerToken.trim() ? body.workerToken.trim() : undefined;
+
+    if (rawUrl) {
+      const check = validateWorkerUrl(rawUrl);
+      if (!check.ok) {
+        res.status(400).json({ error: check.error });
+        return;
+      }
+    }
+
+    const result = await runtimeManager.testConnection(rawUrl, rawToken);
+    res.json(result);
   }),
 );
 
@@ -257,6 +373,12 @@ router.get(
     res.json({
       database: databaseManager.publicSetup(),
       ok: true,
+      worker: {
+        configured: runtimeManager.isConfigured(),
+        hasToken: runtimeManager.hasToken(),
+        source: runtimeManager.configSource,
+        workerUrl: runtimeManager.getWorkerUrl(),
+      },
       defaults: {
         experimentalMode,
         memoryMode: defaultMemoryMode,

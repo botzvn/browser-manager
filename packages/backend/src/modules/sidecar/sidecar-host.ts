@@ -1,9 +1,10 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import net from 'node:net';
 import http from 'node:http';
 import path from 'node:path';
-import { randomBytes } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { logger as getLogger } from '../../utils/logger.js';
 import { computeFileSha256, parseSidecarManifest } from './sidecar-manifest.js';
@@ -12,8 +13,9 @@ import { resolveBundleBinaryPath, resolveBundleUiDir } from './sidecar-manifest.
 import type { Socket } from 'node:net';
 import type { ChildProcess } from 'node:child_process';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
-import type { SidecarActivePointer, SidecarHostOptions, SidecarInfo } from './sidecar.types.js';
-import type { SidecarManifest, SidecarRegistryPayload, SidecarStatus } from './sidecar.types.js';
+import type { SidecarRegistryPayload, SidecarStatus } from './sidecar.types.js';
+import type { SidecarActivePointer, SidecarHostOptions } from './sidecar.types.js';
+import type { SidecarInfo, SidecarInstalledSummary, SidecarManifest } from './sidecar.types.js';
 
 const logger = getLogger('sidecar');
 
@@ -36,6 +38,80 @@ function pathMatchesPrefix(pathname: string, prefix: string): boolean {
 }
 
 
+function resolveDefaultBunRuntimePath(): string | null {
+  const candidates = [
+    path.join(os.homedir(), '.bun', 'bin', 'bun'),
+    '/opt/homebrew/bin/bun',
+    '/usr/local/bin/bun',
+    '/usr/bin/bun',
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
+
+function loadOrCreateSessionSecret(runtimeDir: string): string {
+  const secretPath = path.join(runtimeDir, 'session-secret');
+  try {
+    if (fs.existsSync(secretPath)) {
+      const existing = fs.readFileSync(secretPath, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
+    fs.mkdirSync(runtimeDir, { recursive: true });
+    const generated = randomBytes(32).toString('hex');
+    fs.writeFileSync(secretPath, `${generated}\n`, { encoding: 'utf8', mode: 0o600 });
+    return generated;
+  } catch {
+    return randomBytes(32).toString('hex');
+  }
+}
+
+
+function resolveSocketPath(runtimeDir: string): string {
+  const preferred = path.join(runtimeDir, 'modules', 'active.sock');
+  // macOS sun_path limit is 104 bytes including the NUL terminator.
+  if (Buffer.byteLength(preferred, 'utf8') <= 100) {
+    return preferred;
+  }
+
+  const hash = createHash('sha256').update(path.resolve(runtimeDir)).digest('hex').slice(0, 12);
+  return path.join('/tmp', `botzvn-sc-${hash}.sock`);
+}
+
+
+function compareSimpleVersion(a: string, b: string): number {
+  const parse = (raw: string): number[] =>
+    raw
+      .trim()
+      .replace(/^v/i, '')
+      .split(/[+-]/u)[0]!
+      .split('.')
+      .map((part) => {
+        const n = Number.parseInt(part, 10);
+        return Number.isFinite(n) ? n : 0;
+      });
+
+  const left = parse(a);
+  const right = parse(b);
+  const len = Math.max(left.length, right.length, 3);
+
+  for (let i = 0; i < len; i += 1) {
+    const l = left[i] ?? 0;
+    const r = right[i] ?? 0;
+    if (l > r) return 1;
+    if (l < r) return -1;
+  }
+
+  return 0;
+}
+
+
 /**
  * Supervises at most one active sidecar process (a variant-grouped bundle such as
  * `pro-automation` or `pro-full`) over a Unix Domain Socket, keeping Core OSS free
@@ -51,6 +127,7 @@ export class SidecarHost {
   readonly #modulesDir: string;
   readonly #pointerPath: string;
   readonly #restartWindowMs: number;
+  readonly #sessionSecret: string;
   readonly #socketPath: string;
   readonly #verifyBunRuntime?: (bunPath: string, manifest: SidecarManifest) => boolean;
   readonly #verifySignature?: (manifest: SidecarManifest, binPath: string) => boolean;
@@ -74,10 +151,16 @@ export class SidecarHost {
     this.#modulesDir = path.join(options.dataDir, 'modules');
     this.#modulesDataDir = path.join(options.dataDir, 'modules-data');
     this.#pointerPath = path.join(this.#modulesDir, 'active.json');
-    this.#socketPath = path.join(options.runtimeDir, 'modules', 'active.sock');
+    this.#socketPath = resolveSocketPath(options.runtimeDir);
     this.#healthTimeoutMs = options.healthTimeoutMs ?? DEFAULT_HEALTH_TIMEOUT_MS;
     this.#maxRestarts = options.maxRestarts ?? DEFAULT_MAX_RESTARTS;
     this.#restartWindowMs = options.restartWindowMs ?? DEFAULT_RESTART_WINDOW_MS;
+
+    this.#sessionSecret =
+      options.sessionSecret?.trim() ||
+      process.env.BOTZVN_SESSION_SECRET?.trim() ||
+      loadOrCreateSessionSecret(options.runtimeDir);
+
     if (options.verifyBunRuntime) {
       this.#verifyBunRuntime = options.verifyBunRuntime;
     }
@@ -98,18 +181,210 @@ export class SidecarHost {
     return this.#activeManifest;
   }
 
+  getSessionSecret(): string {
+    return this.#sessionSecret;
+  }
+
+  verifyModuleToken(candidate: string | string[] | undefined): boolean {
+    if (!this.#moduleToken || typeof candidate !== 'string' || !candidate) return false;
+    const expectedBuf = Buffer.from(this.#moduleToken, 'utf8');
+    const actualBuf = Buffer.from(candidate, 'utf8');
+    if (expectedBuf.length !== actualBuf.length) return false;
+
+    return timingSafeEqual(expectedBuf, actualBuf);
+  }
+
+  hasCapability(capability: string): boolean {
+    const normalized = capability.trim().toLowerCase();
+    return Boolean(this.#activeManifest?.capabilities?.includes(normalized));
+  }
+
+  isReady(): boolean {
+    return this.#status === 'ready' && Boolean(this.#moduleToken);
+  }
+
+  async requestInternalJson<T>(
+    method: 'DELETE' | 'GET' | 'POST' | 'PUT',
+    requestPath: string,
+    body?: unknown,
+    timeoutMs = 15_000,
+  ): Promise<T> {
+    if (!this.isReady() || !this.#moduleToken) {
+      throw new Error('Sidecar is not ready.');
+    }
+
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+
+    return new Promise<T>((resolve, reject) => {
+      const req = http.request(
+        {
+          method,
+          path: requestPath,
+          socketPath: this.#socketPath,
+          timeout: timeoutMs,
+          headers: {
+            'x-botzvn-internal': '1',
+            'x-botzvn-module-token': this.#moduleToken!,
+            ...(payload !== undefined
+              ? {
+                  'content-length': Buffer.byteLength(payload),
+                  'content-type': 'application/json',
+                }
+              : {}),
+          },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => {
+            const raw = Buffer.concat(chunks).toString('utf8');
+            let parsed: unknown = null;
+            if (raw) {
+              try {
+                parsed = JSON.parse(raw);
+              } catch {
+                parsed = { raw };
+              }
+            }
+            const status = res.statusCode ?? 500;
+            if (status >= 400) {
+              const errRecord = (parsed && typeof parsed === 'object' ? parsed : {}) as {
+                code?: string;
+                error?: { code?: string; message?: string } | string;
+                message?: string;
+              };
+              const msg =
+                typeof errRecord.error === 'string'
+                  ? errRecord.error
+                  : errRecord.error?.message || errRecord.message || `Sidecar returned HTTP ${status}`;
+              const err = Object.assign(new Error(msg), {
+                code: (typeof errRecord.error === 'object' ? errRecord.error?.code : undefined) || errRecord.code,
+                status,
+                statusCode: status,
+              });
+              reject(err);
+              return;
+            }
+            resolve(parsed as T);
+          });
+        },
+      );
+      req.on('error', reject);
+      req.on('timeout', () => {
+        req.destroy(new Error(`Sidecar internal request timed out (${method} ${requestPath}).`));
+      });
+      if (payload !== undefined) req.write(payload);
+      req.end();
+    });
+  }
+
   getUiDir(): string | null {
     if (!this.#activeBundleDir || !this.#activeManifest) return null;
     return resolveBundleUiDir(this.#activeBundleDir, this.#activeManifest);
   }
 
+  #readPointer(): Partial<SidecarActivePointer> | null {
+    if (!fs.existsSync(this.#pointerPath)) return null;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.#pointerPath, 'utf8')) as unknown;
+
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Partial<SidecarActivePointer>)
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  #resolveStoredBundleCandidate(): { bundleDir: string; summary: SidecarInstalledSummary } | null {
+    const pointer = this.#readPointer();
+    if (pointer?.bundleDir && typeof pointer.bundleDir === 'string' && pointer.bundleDir.trim()) {
+      const bundleDir = path.resolve(pointer.bundleDir);
+      const manifestPath = path.join(bundleDir, 'manifest.json');
+      if (fs.existsSync(manifestPath)) {
+        try {
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Partial<SidecarManifest>;
+
+          const variant =
+            typeof pointer.variant === 'string' && pointer.variant.trim()
+              ? pointer.variant.trim()
+              : typeof manifest.variant === 'string' && manifest.variant.trim()
+                ? manifest.variant.trim()
+                : 'pro-automation';
+
+          const version =
+            typeof pointer.version === 'string' && pointer.version.trim()
+              ? pointer.version.trim()
+              : typeof manifest.version === 'string' && manifest.version.trim()
+                ? manifest.version.trim()
+                : '0.0.0';
+
+          const id =
+            typeof pointer.id === 'string' && pointer.id.trim()
+              ? pointer.id.trim()
+              : typeof manifest.id === 'string' && manifest.id.trim()
+                ? manifest.id.trim()
+                : undefined;
+
+          return {
+            bundleDir,
+            summary: { ...(id ? { id } : {}), variant, version },
+          };
+        } catch {
+          // Fall through to scanning managed variants.
+        }
+      }
+    }
+
+    const variantsRoot = path.join(this.#modulesDir, 'variants');
+    if (!fs.existsSync(variantsRoot)) return null;
+
+    let best: { bundleDir: string; summary: SidecarInstalledSummary } | null = null;
+    for (const entry of fs.readdirSync(variantsRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const bundleDir = path.join(variantsRoot, entry.name);
+      const manifestPath = path.join(bundleDir, 'manifest.json');
+      if (!fs.existsSync(manifestPath)) continue;
+
+      try {
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Partial<SidecarManifest>;
+        if (typeof manifest.variant !== 'string' || typeof manifest.version !== 'string') continue;
+
+        const candidate: { bundleDir: string; summary: SidecarInstalledSummary } = {
+          bundleDir,
+          summary: {
+            ...(typeof manifest.id === 'string' && manifest.id.trim() ? { id: manifest.id.trim() } : {}),
+            variant: manifest.variant.trim(),
+            version: manifest.version.trim(),
+          },
+        };
+
+        if (!best || compareSimpleVersion(candidate.summary.version, best.summary.version) > 0) {
+          best = candidate;
+        }
+      } catch {
+        // Ignore unreadable variant directories.
+      }
+    }
+
+    return best;
+  }
+
   getInfo(): SidecarRegistryPayload {
     if (!this.#activeManifest) {
-      return { active: null, slot: 'single', status: this.#status };
+      const candidate = this.#resolveStoredBundleCandidate();
+
+      return {
+        active: null,
+        installed: candidate?.summary ?? null,
+        slot: 'single',
+        status: this.#status,
+      };
     }
 
     const active: SidecarInfo = {
       apiPrefixes: [...this.#activeManifest.apiPrefixes],
+      capabilities: [...(this.#activeManifest.capabilities ?? [])],
       coreApiVersion: this.#activeManifest.coreApiVersion,
       enabledFeatures: [...this.#activeManifest.enabledFeatures],
       id: this.#activeManifest.id,
@@ -126,7 +401,16 @@ export class SidecarHost {
       version: this.#activeManifest.version,
     };
 
-    return { active, slot: 'single', status: this.#status };
+    return {
+      active,
+      installed: {
+        id: this.#activeManifest.id,
+        variant: this.#activeManifest.variant,
+        version: this.#activeManifest.version,
+      },
+      slot: 'single',
+      status: this.#status,
+    };
   }
 
   matchesHttpPath(rawUrlOrPath: string): boolean {
@@ -145,6 +429,13 @@ export class SidecarHost {
 
     try {
       const pointer = JSON.parse(fs.readFileSync(this.#pointerPath, 'utf8')) as Partial<SidecarActivePointer>;
+      if (pointer.enabled === false) {
+        this.#lastError = null;
+        this.#status = 'idle';
+
+        return false;
+      }
+
       if (!pointer.bundleDir || typeof pointer.bundleDir !== 'string') {
         throw new Error('active.json is missing bundleDir.');
       }
@@ -164,6 +455,19 @@ export class SidecarHost {
   }
 
   /**
+   * Re-activates the deactivated pointer in `active.json`, or falls back to the
+   * latest valid bundle stored under `modules/variants`.
+   */
+  async activateInstalled(): Promise<SidecarRegistryPayload> {
+    const candidate = this.#resolveStoredBundleCandidate();
+    if (!candidate) {
+      throw new Error('No installed Pro module package was found to activate.');
+    }
+
+    return this.activateBundle(candidate.bundleDir);
+  }
+
+  /**
    * Validates a variant bundle directory, stops any currently running sidecar in the
    * single slot, updates `active.json`, and boots the new variant.
    */
@@ -177,6 +481,7 @@ export class SidecarHost {
     const pointer: SidecarActivePointer = {
       activatedAt: new Date().toISOString(),
       bundleDir: resolvedDir,
+      enabled: true,
       id: manifest.id,
       variant: manifest.variant,
       version: manifest.version,
@@ -197,13 +502,35 @@ export class SidecarHost {
     return this.getInfo();
   }
 
-  async deactivate(): Promise<SidecarRegistryPayload> {
+  async deactivate(options?: { removeBundle?: boolean }): Promise<SidecarRegistryPayload> {
+    const existingPointer = this.#readPointer();
+    let candidateBundleDir = this.#activeBundleDir;
+    if (!candidateBundleDir && typeof existingPointer?.bundleDir === 'string' && existingPointer.bundleDir.trim()) {
+      candidateBundleDir = path.resolve(existingPointer.bundleDir);
+    }
+
     await this.stop();
     this.#activeBundleDir = null;
     this.#activeManifest = null;
     this.#lastError = null;
     this.#status = 'idle';
-    fs.rmSync(this.#pointerPath, { force: true });
+
+    if (options?.removeBundle) {
+      fs.rmSync(this.#pointerPath, { force: true });
+      if (candidateBundleDir) {
+        const variantsRoot = path.resolve(this.#modulesDir, 'variants');
+        const resolvedBundle = path.resolve(candidateBundleDir);
+        // Guard against deleting dev checkouts or arbitrary directories pointed to by active.json.
+        if (resolvedBundle.startsWith(`${variantsRoot}${path.sep}`)) {
+          fs.rmSync(resolvedBundle, { force: true, recursive: true });
+        }
+      }
+    } else if (existingPointer?.bundleDir && typeof existingPointer.bundleDir === 'string') {
+      writeJsonAtomic(this.#pointerPath, {
+        ...existingPointer,
+        enabled: false,
+      });
+    }
 
     return this.getInfo();
   }
@@ -258,6 +585,17 @@ export class SidecarHost {
         return;
       }
 
+      if (rawUrl.split('?')[0]?.includes('/internal/')) {
+        res.status(403).json({
+          error: {
+            code: 'FORBIDDEN_INTERNAL_ROUTE',
+            message: 'Internal sidecar endpoints cannot be called externally.',
+          },
+        });
+
+        return;
+      }
+
       if (this.#status !== 'ready' || !this.#moduleToken) {
         res.status(503).json({
           error: {
@@ -288,7 +626,13 @@ export class SidecarHost {
     const upstream = net.createConnection(this.#socketPath);
 
     upstream.once('connect', () => {
-      const headers = { ...(req.headers || {}), 'x-botzvn-module-token': this.#moduleToken! };
+      const headers: Record<string, string | string[] | undefined> = { ...(req.headers || {}) };
+      for (const key of Object.keys(headers)) {
+        if (key.toLowerCase() === 'x-botzvn-internal' || key.toLowerCase() === 'x-botzvn-module-token') {
+          delete headers[key];
+        }
+      }
+      headers['x-botzvn-module-token'] = this.#moduleToken!;
       const lines = [`${req.method || 'GET'} ${rawUrl} HTTP/1.1`];
       for (const [key, value] of Object.entries(headers)) {
         if (value === undefined) continue;
@@ -347,7 +691,7 @@ export class SidecarHost {
   }
 
   async #resolveAndVerifyBunRuntime(manifest: SidecarManifest): Promise<string> {
-    const bunPath = this.#bunRuntimePath;
+    const bunPath = this.#bunRuntimePath ?? resolveDefaultBunRuntimePath();
     if (!bunPath || !path.isAbsolute(bunPath)) {
       throw new Error(
         `Shared Bun runtime path must be configured as an absolute path (BOTZVN_BUN_RUNTIME_PATH) for ${manifest.id}@${manifest.version}.`,
@@ -373,9 +717,19 @@ export class SidecarHost {
 
     if (manifest.bunVersion) {
       const actualVersion = execFileSync(bunPath, ['--version'], { encoding: 'utf8' }).trim();
-      if (actualVersion !== manifest.bunVersion) {
+
+      const parse = (raw: string): [number, number, number] => {
+        const parts = raw.replace(/^v/i, '').split(/[+-]/u)[0]?.split('.') ?? [];
+        return [Number(parts[0] || 0), Number(parts[1] || 0), Number(parts[2] || 0)];
+      };
+
+      const [aMaj, aMin, aPatch] = parse(actualVersion);
+      const [rMaj, rMin, rPatch] = parse(manifest.bunVersion);
+      const compatible =
+        aMaj === rMaj && (aMin > rMin || (aMin === rMin && aPatch >= rPatch));
+      if (!compatible) {
         throw new Error(
-          `Shared Bun runtime version mismatch for ${manifest.id}@${manifest.version} (expected ${manifest.bunVersion}, got ${actualVersion}).`,
+          `Shared Bun runtime version mismatch for ${manifest.id}@${manifest.version} (expected >= ${manifest.bunVersion} on major ${rMaj}, got ${actualVersion}).`,
         );
       }
     }
@@ -413,6 +767,7 @@ export class SidecarHost {
         BOTZVN_MODULE_SOCKET: this.#socketPath,
         BOTZVN_MODULE_TOKEN: moduleToken,
         BOTZVN_MODULE_VARIANT: manifest.variant,
+        BOTZVN_SESSION_SECRET: this.#sessionSecret,
         BOTZVN_SIDECAR_BUNDLE_DIR: bundleDir,
       },
     });
@@ -520,6 +875,11 @@ export class SidecarHost {
     const headers: http.OutgoingHttpHeaders = { ...incoming.headers };
     delete headers.host;
     delete headers.connection;
+    for (const key of Object.keys(headers)) {
+      if (key.toLowerCase() === 'x-botzvn-internal' || key.toLowerCase() === 'x-botzvn-module-token') {
+        delete headers[key];
+      }
+    }
     headers['x-botzvn-module-token'] = this.#moduleToken!;
     if (this.#activeManifest) {
       headers['x-botzvn-module-variant'] = this.#activeManifest.variant;

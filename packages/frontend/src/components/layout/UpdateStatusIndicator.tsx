@@ -82,7 +82,7 @@ export function UpdateStatusIndicator() {
   const fetchStatus = useCallback(async () => {
     try {
       const res = await fetch('/api/v1/modules/update/status', { credentials: 'include' });
-      if (res.status === 404) {
+      if (res.status === 404 || res.status === 401) {
         setUnavailable(true);
 
         return;
@@ -223,7 +223,7 @@ export function UpdateStatusIndicator() {
         render={
           <button
             className={cn(
-              'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium shadow-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-slate-600',
+              'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 text-xs font-medium shadow-none transition-colors outline-none focus-visible:ring-2 focus-visible:ring-slate-300 dark:focus-visible:ring-slate-600',
               triggerTone,
             )}
             type="button"

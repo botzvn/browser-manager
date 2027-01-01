@@ -1,16 +1,19 @@
 import { useEffect, useRef } from "react";
 
-import { Key, Layers } from "lucide-react";
+import { Key, Layers, Package } from "lucide-react";
 
 import { useUIStore } from "@/store/useUIStore";
+import { Separator } from "@/components/ui/separator";
 import { PageContent, PageLayout, PageToolbar } from "@/components/layout/PageLayout";
 
 import { McpApiKeysSettings } from "./components/McpApiKeysSettings";
+import { ProSidecarSettings } from "./components/ProSidecarSettings";
 import { NativeRuntimeSettings } from "./components/NativeRuntimeSettings";
 
 const NAV_ITEMS = [
   { id: "native-runtime", label: "Native Runtime", icon: Layers },
-  { id: "mcp-api-keys", label: "Cấu hình API", icon: Key },
+  { id: "pro-sidecar", label: "Pro Module", icon: Package },
+  { id: "mcp-api-keys", label: "API Keys", icon: Key },
 ];
 
 
@@ -18,15 +21,15 @@ export function SettingsPage() {
   const setPageTitle = useUIStore((s) => s.setPageTitle);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setPageTitle("Cài đặt");
-    return () => setPageTitle("");
-  }, [setPageTitle]);
-
   const scrollTo = (id: string) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  useEffect(() => {
+    setPageTitle("Cài đặt");
+    return () => setPageTitle("");
+  }, [setPageTitle]);
 
   return (
     <PageLayout>
@@ -53,13 +56,16 @@ export function SettingsPage() {
         </aside>
 
         {/* ─── Right Content ─── */}
-        <div ref={contentRef} className="custom-scrollbar flex-1 space-y-6 overflow-y-auto py-2 pr-2 pb-6">
+        <div ref={contentRef} className="custom-scrollbar flex-1 space-y-6 overflow-y-auto pt-2 pr-2 pb-6 pl-1">
           <NativeRuntimeSettings />
 
-          <McpApiKeysSettings />
+          <Separator className="bg-slate-200/80 dark:bg-slate-800/80" />
 
-          {/* Bottom spacer */}
-          <div className="h-6" />
+          <ProSidecarSettings />
+
+          <Separator className="bg-slate-200/80 dark:bg-slate-800/80" />
+
+          <McpApiKeysSettings />
         </div>
       </PageContent>
     </PageLayout>

@@ -116,6 +116,16 @@ export function parseSidecarManifest(raw: unknown): SidecarManifest {
     ? [...new Set(obj.enabledFeatures.filter((v): v is string => typeof v === 'string' && v.trim().length > 0).map((v) => v.trim()))]
     : [];
 
+  const capabilities = Array.isArray(obj.capabilities)
+    ? [
+        ...new Set(
+          obj.capabilities
+            .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+            .map((v) => v.trim().toLowerCase()),
+        ),
+      ]
+    : undefined;
+
   const manifest: SidecarManifest = {
     apiPrefixes,
     bin,
@@ -126,6 +136,7 @@ export function parseSidecarManifest(raw: unknown): SidecarManifest {
     variant,
     version,
     navItems: normalizeNavItems(obj.navItems),
+    ...(capabilities ? { capabilities } : {}),
   };
 
   if (typeof obj.bunVersion === 'string' && obj.bunVersion.trim()) {

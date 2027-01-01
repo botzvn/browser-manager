@@ -48,13 +48,13 @@ export function ProfileSessionViewerPage() {
         const current = await getRuntimeContext(contextId);
         if (cancelled) return;
         setContext(current);
-        if (current.state !== "active") throw new Error(`Session chưa active (state=${current.state})`);
+        if (current.state !== "active") throw new Error(`Session is not active (state=${current.state}).`);
 
         const opened = await openRuntimeContextViewer(contextId);
         if (cancelled || !targetRef.current) return;
         setContext(opened);
         if (opened.viewer.transport !== "native_vnc" || !opened.viewer.wsPath) {
-          throw new Error("Session chưa có native display slot để xem.");
+          throw new Error("Session does not have a native display slot available.");
         }
 
         const RFB = await loadViewerRfb<RfbConstructor>();
@@ -77,7 +77,7 @@ export function ProfileSessionViewerPage() {
         rfb.addEventListener("disconnect", () => {
           if (!cancelled) {
             setConnected(false);
-            setError((prev) => prev || "Mất kết nối với VNC Display Server. Vui lòng dừng và khởi động lại profile nếu vừa thay đổi cấu hình.");
+            setError((prev) => prev || "Disconnected from VNC display server. Stop and restart the profile if settings were recently changed.");
           }
         });
 
@@ -87,11 +87,11 @@ export function ProfileSessionViewerPage() {
           const rawMsg = connectError instanceof ApiError ? connectError.message : connectError instanceof Error ? connectError.message : String(connectError);
           const errorCode = connectError?.data?.error?.code || connectError?.code;
           if (errorCode === "HOST_NOT_FOUND" || errorCode === "CONTEXT_NOT_ACTIVE" || /Host not found/i.test(rawMsg)) {
-            setError("Profile chưa chạy hoặc Host chưa được khởi động. Vui lòng quay lại danh sách Profile và bấm Bật Profile (Start Profile) trước khi mở xem session.");
+            setError("Profile is not running or its host has not started. Return to Profiles and start the profile before opening this session.");
           } else if (errorCode === "INTERACTIVE_SLOT_LIMIT" || /display-slot limit/i.test(rawMsg)) {
-            setError("Đã đạt giới hạn tối đa 4 cửa sổ xem trực tiếp trên host này. Vui lòng đóng bớt một cửa sổ session khác để xem session này.");
+            setError("Reached the maximum of 4 interactive viewer slots on this host. Close another session viewer and try again.");
           } else if (errorCode === "DISPLAY_SLOT_OUT_OF_BOUNDS" || errorCode === "DISPLAY_SLOT_HOST_RESTART_REQUIRED" || /out of host framebuffer bounds/i.test(rawMsg)) {
-            setError("Host chưa khởi tạo kích thước 4 slot đầy đủ. Vui lòng quay lại danh sách Profile, bấm Dừng Profile (Stop) rồi Bật lại (Start) một lần.");
+            setError("Host framebuffer was not initialized for all 4 display slots. Stop and start the profile once, then reopen this session.");
           } else {
             setError(rawMsg);
           }
@@ -152,7 +152,7 @@ export function ProfileSessionViewerPage() {
         {!connected && !error && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Đang mở native display của session…
+            Opening native session display...
           </div>
         )}
         {error && (
@@ -164,7 +164,7 @@ export function ProfileSessionViewerPage() {
               onClick={() => window.location.reload()}
               className="mt-2 rounded-md bg-slate-800 px-4 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 active:bg-slate-600"
             >
-              Tải lại trang (Retry)
+              Retry
             </button>
           </div>
         )}

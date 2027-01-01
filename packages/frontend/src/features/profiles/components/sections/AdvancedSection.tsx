@@ -14,9 +14,8 @@ import { getBlockedUrlOptions } from '../../api';
 import { StartupArgsInput } from '../StartupArgsInput';
 import { FormRow, SectionDivider } from '../FormLayoutUtils';
 
-import type { RuntimeMode, RuntimeScaleMode, TimerThrottlingMode } from '../../types';
-import type { ProfileForm, RenderingMode, RenderingStrategy, ResourceSavingMode } from '../../types';
-import type { ConcurrencyPreset, MediaSavingMode, MemoryMode, NativeDisplayStrategy } from '../../types';
+import type { MediaSavingMode, NativeDisplayStrategy, ProfileForm, RenderingMode } from '../../types';
+import type { RenderingStrategy, ResourceSavingMode, RuntimeMode, RuntimeScaleMode } from '../../types';
 
 export interface AdvancedSectionProps {
   form: ProfileForm;
@@ -41,16 +40,12 @@ export function AdvancedSection({ form, updateField }: AdvancedSectionProps) {
   const renderingMode = form.rendering_mode || 'inherit';
   const effectiveRendering = renderingMode === 'inherit' ? resourceSaving : renderingMode;
   const renderingStrategy = form.rendering_strategy || 'adaptive';
-  const memoryMode = form.memory_mode || 'off';
-  const effectiveMemory = memoryMode === 'inherit' ? resourceSaving : memoryMode;
   const runtimeScaleMode = form.runtime_scale_mode || 'off';
   const runtimeMode = (form.runtime_mode ?? 'dedicated_process') as RuntimeMode;
   const nativeDisplayStrategy = (form.native_display_strategy ?? 'isolated_slots') as NativeDisplayStrategy;
-  const concurrencyPreset = form.concurrency_config?.preset ?? 'inherit';
 
   const parsedRuntimeScale = Number(form.runtime_scale);
   const runtimeScale = Number.isFinite(parsedRuntimeScale) ? parsedRuntimeScale : 0.5;
-  const timerThrottlingMode = (form.timer_throttling_mode || 'off') as TimerThrottlingMode;
   const fingerprintScreen = (form.fingerprint as any)?.screen || {};
   const logicalWidth = Number(fingerprintScreen.width || 1366);
   const logicalHeight = Number(fingerprintScreen.height || 768);
@@ -95,9 +90,7 @@ export function AdvancedSection({ form, updateField }: AdvancedSectionProps) {
         label={
           <span className="flex items-center gap-2">
             <span>{t('editor.advanced.title', 'Nâng cao')}</span>
-            <span className="inline-flex items-center rounded bg-gradient-to-r from-amber-400 to-orange-500 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white uppercase shadow-sm">
-              PRO
-            </span>
+            {registry.renderSlot('profile.editor.advanced-badge')}
           </span>
         }
       />
@@ -159,66 +152,14 @@ export function AdvancedSection({ form, updateField }: AdvancedSectionProps) {
           </FormRow>
         )}
 
-        {runtimeMode === 'native_context' && (
-          <FormRow label={t('editor.advanced.concurrencyPreset', 'Agent Concurrency Preset')} overflowVisible>
-            <div className="space-y-2">
-              <Select
-                onValueChange={(value) =>
-                  updateField('concurrency_config', value === 'inherit' ? null : { preset: value as ConcurrencyPreset })
-                }
-                value={concurrencyPreset}
-              >
-                <SelectTrigger id="concurrency-preset-select" className="h-8 w-full">
-                  <SelectValue>
-                    {concurrencyPreset === 'inherit' &&
-                      t('editor.advanced.concurrencyPresets.inherit', 'Inherit global default — Single Window')}
-                    {concurrencyPreset === 'single_window' &&
-                      t('editor.advanced.concurrencyPresets.singleWindow', 'Single Window')}
-                    {concurrencyPreset === 'multi_tab_single_window' &&
-                      t('editor.advanced.concurrencyPresets.multiTabSingleWindow', 'Multi-tab, Single Window')}
-                    {concurrencyPreset === 'multi_window_multi_slot' &&
-                      t('editor.advanced.concurrencyPresets.multiWindowMultiSlot', 'Multi-window, Multi-slot')}
-                    {concurrencyPreset === 'multi_window_single_slot' &&
-                      t('editor.advanced.concurrencyPresets.multiWindowSingleSlot', 'Multi-window, Single-slot')}
-                    {concurrencyPreset === 'multi_context_multi_slot' &&
-                      t('editor.advanced.concurrencyPresets.multiContextMultiSlot', 'Multi-context, Multi-slot')}
-                    {concurrencyPreset === 'multi_context_single_slot' &&
-                      t('editor.advanced.concurrencyPresets.multiContextSingleSlot', 'Multi-context, Single-slot')}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent align="start" className="min-w-[min(28rem,calc(100vw-2rem))]">
-                  <SelectItem value="inherit">
-                    {t('editor.advanced.concurrencyPresets.inherit', 'Inherit global default — Single Window')}
-                  </SelectItem>
-                  <SelectItem value="single_window">
-                    {t('editor.advanced.concurrencyPresets.singleWindow', 'Single Window')}
-                  </SelectItem>
-                  <SelectItem value="multi_tab_single_window">
-                    {t('editor.advanced.concurrencyPresets.multiTabSingleWindow', 'Multi-tab, Single Window')}
-                  </SelectItem>
-                  <SelectItem value="multi_window_multi_slot">
-                    {t('editor.advanced.concurrencyPresets.multiWindowMultiSlot', 'Multi-window, Multi-slot')}
-                  </SelectItem>
-                  <SelectItem value="multi_window_single_slot">
-                    {t('editor.advanced.concurrencyPresets.multiWindowSingleSlot', 'Multi-window, Single-slot')}
-                  </SelectItem>
-                  <SelectItem value="multi_context_multi_slot">
-                    {t('editor.advanced.concurrencyPresets.multiContextMultiSlot', 'Multi-context, Multi-slot')}
-                  </SelectItem>
-                  <SelectItem value="multi_context_single_slot">
-                    {t('editor.advanced.concurrencyPresets.multiContextSingleSlot', 'Multi-context, Single-slot')}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                {t(
-                  'editor.advanced.concurrencyPresetDescription',
-                  'Controls how concurrent agent sessions share browser contexts, windows, and display slots. Use Inherit to follow the global default.',
-                )}
-              </p>
-            </div>
-          </FormRow>
-        )}
+        {registry.renderSlot('profile.editor.advanced-extra', {
+          disabled,
+          form,
+          runtimeMode,
+          showExperimental,
+          t,
+          updateField,
+        })}
 
         {/* ── Resource Saving Mode ────────────────────────────────────────────── */}
         <FormRow label={t('editor.advanced.resourceSavingMode', 'Resource Saving Mode / Chế độ tiết kiệm tài nguyên')}>

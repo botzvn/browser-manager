@@ -18,32 +18,21 @@ export interface ErrorHandler {
 }
 
 export interface CreateApiRouterDependencies {
-  contextManager: typeof defaultContext.contextManager;
-  hostManager: typeof defaultContext.hostManager;
-  profilesRepository: typeof defaultContext.profilesRepository;
   routeMiddleware: RouteMiddleware;
   runtimeManager: typeof defaultContext.runtimeManager;
-  scheduler: typeof defaultContext.scheduler;
-  viewerCursorHub: typeof defaultContext.viewerCursorHub;
 }
 
 export interface CreateAppOptions {
   cdpBridge?: typeof defaultContext.cdpBridge;
   clipboardBridge?: typeof defaultContext.clipboardBridge;
-  contextManager?: typeof defaultContext.contextManager;
   errorHandler?: ErrorHandler;
   globalMiddleware?: RequestHandler[];
-  hostManager?: typeof defaultContext.hostManager;
   notFoundHandler?: RequestHandler;
-  profilesRepository?: typeof defaultContext.profilesRepository;
   routeMiddleware?: RouteMiddleware;
   routePlugins?: RoutePlugin[];
-  runtimeCdpRouter?: typeof defaultContext.runtimeCdpRouter;
   runtimeManager?: typeof defaultContext.runtimeManager;
-  scheduler?: typeof defaultContext.scheduler;
   sidecarHost?: SidecarHost;
   sidecarUpdater?: SidecarUpdater;
-  viewerCursorHub?: typeof defaultContext.viewerCursorHub;
   vncBridge?: typeof defaultContext.vncBridge;
 }
 
@@ -51,9 +40,6 @@ export interface CreatedApp {
   app: Express;
   cdpBridge: typeof defaultContext.cdpBridge;
   clipboardBridge: typeof defaultContext.clipboardBridge;
-  contextManager: typeof defaultContext.contextManager;
-  hostManager: typeof defaultContext.hostManager;
-  runtimeCdpRouter: typeof defaultContext.runtimeCdpRouter;
   runtimeManager: typeof defaultContext.runtimeManager;
   sidecarHost?: SidecarHost;
   sidecarUpdater?: SidecarUpdater;
@@ -63,7 +49,6 @@ export interface CreatedApp {
 export interface RuntimeApp extends Express {
   cdpBridge: CreatedApp['cdpBridge'];
   clipboardBridge: CreatedApp['clipboardBridge'];
-  runtimeCdpRouter: CreatedApp['runtimeCdpRouter'];
   runtimeManager: CreatedApp['runtimeManager'];
   sidecarHost?: SidecarHost;
   sidecarUpdater?: SidecarUpdater;

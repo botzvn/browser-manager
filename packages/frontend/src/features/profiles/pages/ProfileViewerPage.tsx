@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import { AlertCircle, Loader2, MousePointer2, Play } from "lucide-react";
 
@@ -7,7 +8,8 @@ import { ApiError } from "@/lib/request";
 
 import { loadViewerRfb } from "../viewer-rfb";
 import { RemoteImeInput } from "../components/RemoteImeInput";
-import { isProfileAlreadyRunningError, isProfileNotRunningError, ViewerPhase } from "../viewer-lifecycle";
+import { isProfileNotRunningError, ViewerPhase } from "../viewer-lifecycle";
+import { isNonRetryableViewerError, isProfileAlreadyRunningError } from "../viewer-lifecycle";
 import { setProfileViewerCursorEnabled, startProfile, startProfileViewer, stopProfileViewer } from "../api";
 
 import type { ViewerState } from "../viewer-lifecycle";
@@ -51,6 +53,7 @@ type ViewerCursor = {
 
 
 export function ProfileViewerPage() {
+  const { t } = useTranslation(["common"]);
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   // Profile name is passed as a URL query param by RemoteViewerManager to avoid
@@ -237,6 +240,7 @@ export function ProfileViewerPage() {
         return;
       }
 
+      const isNonRetryable = err instanceof ApiError && isNonRetryableViewerError(err);
       let errorMsg = err instanceof Error ? err.message : String(err);
       if (err instanceof ApiError) {
         const errErrorObj = typeof err.data?.error === "object" && err.data.error !== null
@@ -244,7 +248,12 @@ export function ProfileViewerPage() {
           : null;
 
         const publicMsg = errErrorObj?.publicMessage || (err as { publicMessage?: string }).publicMessage;
-        if (err.code === "OS_NOT_LINUX") {
+        if (err.code === "THREAD_LIMIT_REACHED" || err.code === "ERR_0X20_27") {
+          errorMsg = t(
+            "common:errors.ERR_0X20_27",
+            "Concurrent browser limit reached. Stop a running profile or upgrade your license to run more in parallel.",
+          );
+        } else if (err.code === "OS_NOT_LINUX") {
           errorMsg = "Môi trường không phải Linux. Vui lòng chạy hệ thống qua Docker.";
         } else if (err.code === "CONFIG_NOT_FOUND") {
           errorMsg = "Không tìm thấy file cấu hình BOTZVN browser.";
@@ -260,9 +269,13 @@ export function ProfileViewerPage() {
       setError(errorMsg);
       updateState(ViewerPhase.FAILED);
       publishViewerState("disconnected");
+      if (isNonRetryable) {
+        clearReconnectTimer();
+        return;
+      }
       scheduleReconnect();
     }
-  }, [clearReconnectTimer, contextIdFromUrl, handleStartProfile, id, publishViewerState, scheduleReconnect, updateState]);
+  }, [clearReconnectTimer, contextIdFromUrl, handleStartProfile, id, publishViewerState, scheduleReconnect, t, updateState]);
 
   connectRfbRef.current = () => {
     void connectRfb();

@@ -1,124 +1,35 @@
-import { getErrorMessage } from './errors.js';
+import { config } from './config.js';
 import { databaseManager } from './database.js';
 import { CdpWsBridge } from './proxy/cdp-proxy.js';
 import { VncWsBridge } from './proxy/ws-bridge.js';
 import { logger as getLogger } from './utils/logger.js';
-import { ViewerCursorHub } from './runtime/viewer-cursor-hub.js';
 import { ClipboardWsBridge } from './proxy/clipboard-ws-bridge.js';
-import { RuntimeCdpRouter } from './runtime/runtime-cdp-router.js';
 import { ConfigApiService } from './services/config-api.service.js';
-import { RuntimeHostManager } from './runtime/runtime-host-manager.js';
 import { GroupsRepository } from './modules/groups/groups.repository.js';
-import { RuntimeLeaseManager } from './runtime/runtime-lease-manager.js';
+import { WorkerRuntimeClient } from './runtime/worker-runtime-client.js';
 import { ProxiesRepository } from './modules/proxy/proxies.repository.js';
-import { RuntimeHostScheduler } from './runtime/runtime-host-scheduler.js';
-import { registerCdpRuntimeTokenRefreshHook } from './runtime/cdp-client.js';
-import { RuntimeContextManager } from './runtime/runtime-context-manager.js';
+import { WorkersRepository } from './modules/workers/workers.repository.js';
 import { ProfilesRepository } from './modules/profiles/profiles.repository.js';
 import { SettingsRepository } from './modules/settings/settings.repository.js';
-import { preparePersistentProfileStorageForRemount, ProfileRuntimeManager } from './runtime/profile-runtime-manager.js';
 
-import type { RuntimeTokenRefreshHook } from './runtime/cdp-client.js';
-import type { ProfileActivityLogger, SessionContextResolver } from './context.interface.js';
-import type { ContextWindowDimensions, ExtendedPluginOptions } from './context.interface.js';
+import type { RuntimeTokenHook, WorkerEndpointResolver } from './runtime/worker-runtime-client.js';
+import type { ExtendedPluginOptions, ProfileActivityLogger, SessionContextResolver } from './context.interface.js';
 
 const logger = getLogger('core');
 
-export const leaseManager = new RuntimeLeaseManager();
-
-export const contextManager = new RuntimeContextManager({
-  leaseManager,
-  persistentStorageRemountPreparer: preparePersistentProfileStorageForRemount,
+export const runtimeManager = new WorkerRuntimeClient({
+  token: config.workerToken,
+  workerUrl: config.workerUrl,
 });
 
-export const hostManager = new RuntimeHostManager({ leaseManager, contextManager });
-
-
-function resolveContextWindow(contextId: string): ContextWindowDimensions | null {
-  const viewer = hostManager.getContextViewer(contextId);
-  if (viewer?.slot && viewer.slot.width > 0 && viewer.slot.height > 0) {
-    return { windowHeight: viewer.slot.height, windowWidth: viewer.slot.width };
-  }
-
-  const ctx = contextManager.get(contextId);
-  const displaySlot = ctx?.displaySlot;
-  if (displaySlot && displaySlot.width > 0 && displaySlot.height > 0) {
-    return { windowHeight: displaySlot.height, windowWidth: displaySlot.width };
-  }
-
-  const host = ctx?.hostId ? hostManager.get(ctx.hostId) : null;
-  const physical = host?.runtimeDisplay?.physical;
-  if (physical && physical.width > 0 && physical.height > 0) {
-    return { windowHeight: physical.height, windowWidth: physical.width };
-  }
-
-  return null;
-}
-
-export const viewerCursorHub = new ViewerCursorHub({ resolveContextWindow });
-
-export const runtimeCdpRouter = new RuntimeCdpRouter({
-  contextManager,
-  hostManager,
-  viewerCursorHub,
-});
-
-export const scheduler = new RuntimeHostScheduler({
-  contextManager,
-  hostManager,
-  leaseManager,
-});
-
-export const runtimeManager = new ProfileRuntimeManager({
-  contextManager,
-  hostManager,
-  scheduler,
-});
-
-hostManager.registerExternalProcessTracker(() => runtimeManager.getTrackedDedicatedResources());
-
-// Wire Phase 6 auto-drain hook: when a context is disposed the scheduler checks
-// whether its host was saturated and has no remaining contexts; if so it stops
-// the host automatically.
-contextManager._onContextDisposed = (ctx) => {
-  scheduler.onContextDisposed(ctx);
-
-  hostManager
-    .stopContextViewer(ctx.id)
-    .catch((err: unknown) => logger.warn(`[context] failed to stop context viewer ${ctx.id}: ${getErrorMessage(err)}`));
-
-  hostManager.releaseContextDisplaySlot(ctx.id);
-  if (ctx.hostId && leaseManager.getCount(ctx.hostId) === 0) {
-    hostManager
-      .stopHost(ctx.hostId, 'context_disposed_empty_host')
-      .catch((err: unknown) =>
-        logger.warn(`[context] failed to stop empty host ${ctx.hostId}: ${getErrorMessage(err)}`),
-      );
-  }
-};
-
-contextManager._onContextStopped = async (ctx) => {
-  await hostManager
-    .stopContextViewer(ctx.id)
-    .catch((err: unknown) => logger.warn(`[context] failed to stop context viewer ${ctx.id}: ${getErrorMessage(err)}`));
-
-  hostManager.releaseContextDisplaySlot(ctx.id);
-  if (ctx.hostId && leaseManager.getCount(ctx.hostId) === 0) {
-    await hostManager
-      .stopHost(ctx.hostId, 'context_stopped_empty_host')
-      .catch((err: unknown) =>
-        logger.warn(`[context] failed to stop empty host ${ctx.hostId}: ${getErrorMessage(err)}`),
-      );
-  }
-};
-
-export const vncBridge = new VncWsBridge(runtimeManager, { contextManager, hostManager });
+export const vncBridge = new VncWsBridge(runtimeManager);
 export const cdpBridge = new CdpWsBridge(runtimeManager);
 export const clipboardBridge = new ClipboardWsBridge(runtimeManager);
 
 export let profilesRepository!: ProfilesRepository;
 export let groupsRepository!: GroupsRepository;
 export let proxiesRepository!: ProxiesRepository;
+export let workersRepository!: WorkersRepository;
 export let settingsRepository!: SettingsRepository;
 export let configApiService!: ConfigApiService;
 
@@ -129,34 +40,52 @@ export async function initContext(): Promise<void> {
   profilesRepository = new ProfilesRepository(databaseManager);
   groupsRepository = new GroupsRepository(databaseManager);
   proxiesRepository = new ProxiesRepository(databaseManager);
+  workersRepository = new WorkersRepository(databaseManager);
   settingsRepository = new SettingsRepository(databaseManager);
   configApiService = new ConfigApiService();
 
   await settingsRepository.load();
 
-  if (databaseManager.db) {
-    contextManager.db = databaseManager.db.bind(databaseManager);
-    hostManager.db = databaseManager.db.bind(databaseManager);
+  let defaultWorker = await workersRepository.getDefaultWithSecret();
+  if (!defaultWorker) {
+    const savedWorkerUrl = String((await settingsRepository.get('browser_worker_url', '')) || '').trim();
+    const savedWorkerToken = String((await settingsRepository.get('browser_worker_token', '')) || '').trim();
+    if (savedWorkerUrl) {
+      defaultWorker = await workersRepository.upsert({
+        id: 'default',
+        isDefault: true,
+        name: 'Primary Worker',
+        source: 'settings',
+        token: savedWorkerToken,
+        url: savedWorkerUrl,
+      });
+    } else if (config.workerUrl) {
+      defaultWorker = await workersRepository.upsert({
+        id: 'default',
+        isDefault: true,
+        name: 'Primary Worker',
+        source: 'env',
+        token: config.workerToken,
+        url: config.workerUrl,
+      });
+    }
   }
 
-  await hostManager.reconcile().catch((err: unknown) => {
-    logger.error('[initContext] HostManager reconciliation error:', err);
-  });
+  if (defaultWorker) {
+    runtimeManager.configure({
+      source: defaultWorker.source === 'env' ? 'env' : 'settings',
+      token: defaultWorker.token,
+      workerUrl: defaultWorker.url,
+    });
+  }
 
-  await contextManager.reconcile(hostManager).catch((err: unknown) => {
-    logger.error('[initContext] ContextManager reconciliation error:', err);
-  });
-
-  await hostManager.pruneEmptyHosts('recovery_no_active_contexts').catch((err: unknown) => {
-    logger.error('[initContext] Empty host pruning error:', err);
-  });
-
-  await runtimeManager.restoreNativeRuntimes(profilesRepository).catch((err: unknown) => {
-    logger.error('[initContext] Native runtime recovery error:', err);
-  });
+  runtimeManager._resolveWorkerHook = async () => {
+    const worker = await workersRepository.getDefaultWithSecret();
+    return worker ? { id: worker.id, token: worker.token, url: worker.url } : null;
+  };
 
   await runtimeManager.reconcile().catch((err: unknown) => {
-    logger.error('[initContext] Reconciliation error:', err);
+    logger.warn('[initContext] Worker reconciliation warning:', err);
   });
 }
 
@@ -187,7 +116,11 @@ export function setExtendedPlugins({
 }
 
 
-export function registerRuntimeTokenRefreshHook(hook: RuntimeTokenRefreshHook | null): void {
-  registerCdpRuntimeTokenRefreshHook(hook);
-  runtimeCdpRouter.setRuntimeTokenRefreshHook(hook);
+export function registerRuntimeTokenRefreshHook(hook: RuntimeTokenHook | null): void {
+  runtimeManager._resolveTokenHook = hook;
+}
+
+
+export function registerWorkerEndpointResolver(resolver: WorkerEndpointResolver | null): void {
+  runtimeManager._resolveWorkerHook = resolver;
 }

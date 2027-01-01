@@ -15,9 +15,10 @@ declare module "ws" {
     onopen: (() => void) | null;
     readyState: number;
     close(code?: number, reason?: string): void;
-    on(event: "close", listener: () => void): this;
+    on(event: "close", listener: (code?: number, reason?: Buffer) => void): this;
     on(event: "error", listener: (error: Error) => void): this;
     on(event: "message", listener: (data: WebSocketData, isBinary: boolean) => void): this;
+    on(event: "open", listener: () => void): this;
     once(event: "close", listener: () => void): this;
     once(event: "error", listener: (error: Error) => void): this;
     once(event: "open", listener: () => void): this;
@@ -38,12 +39,16 @@ declare module "ws" {
   }
 
   const WebSocket: {
-    new (address: string): WebSocket;
+    new (address: string, options?: { headers?: Record<string, string> }): WebSocket;
+    new (address: string, protocols?: string | string[], options?: { headers?: Record<string, string> }): WebSocket;
     readonly CONNECTING: number;
     readonly OPEN: number;
   };
 
-  const WebSocketServer: new (options: { noServer: boolean }) => WebSocketServer;
+  const WebSocketServer: new (options: {
+    handleProtocols?: (protocols: Set<string>, request: unknown) => false | string;
+    noServer: boolean;
+  }) => WebSocketServer;
 
   export { WebSocketServer };
   export default WebSocket;

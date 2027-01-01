@@ -126,17 +126,17 @@ export function McpApiKeysSettings() {
       id="mcp-api-keys"
       title="MCP API Access"
       description="Manage API keys for Model Context Protocol (MCP) clients like Cursor or local AI models."
-      icon={<Key className="h-5 w-5 text-indigo-500" />}
+      icon={<Key className="h-4 w-4" />}
     >
-      <div className="p-6">
-        <div className="mb-4 flex justify-end">
+      <div className="space-y-4 px-6">
+        <div className="flex justify-end">
           <Button onClick={() => setIsCreateOpen(true)} size="sm">
             <Plus className="mr-2 h-4 w-4" />
             Create New Key
           </Button>
         </div>
 
-        <div className="rounded-md border border-slate-200 dark:border-slate-800">
+        <div className="overflow-hidden rounded-xl border-0 bg-slate-50/70 shadow-none dark:bg-slate-800/40">
           <Table>
             <TableHeader>
               <TableRow>
@@ -246,7 +246,7 @@ export function McpApiKeysSettings() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
+            <Button variant="ghost" onClick={() => setIsCreateOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleCreate} disabled={loading || !newName.trim()}>
@@ -275,8 +275,8 @@ export function McpApiKeysSettings() {
           </DialogHeader>
 
           <div className="mt-2">
-            <div className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 p-1 pl-3 dark:border-slate-700 dark:bg-slate-900">
-              <code className="mr-2 flex-1 overflow-hidden font-mono text-sm text-ellipsis">{newKeyPlaintext}</code>
+            <div className="flex items-center justify-between gap-2 rounded-xl border-0 bg-slate-100/70 p-1 pl-3 shadow-none dark:bg-slate-800/60">
+              <code className="flex-1 overflow-hidden font-mono text-sm text-ellipsis">{newKeyPlaintext}</code>
               <Button variant="default" onClick={copyToClipboardHandler} className="shrink-0 bg-slate-800 text-white hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-slate-300">
                 {copied ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
                 {copied ? "Copied" : "Copy"}
@@ -287,7 +287,7 @@ export function McpApiKeysSettings() {
 
           <DialogFooter className="mt-4">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => {
                 setNewKeyPlaintext(null);
                 setNewKeyExpiresAt(null);

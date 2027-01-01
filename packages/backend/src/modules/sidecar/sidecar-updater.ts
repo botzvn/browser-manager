@@ -173,7 +173,30 @@ export class SidecarUpdater {
     this.#variantsDir = path.join(options.dataDir, 'modules', 'variants');
   }
 
+  #resolveCurrentVersion(): string | null {
+    return this.#sidecarHost.activeManifest?.version ?? this.#sidecarHost.getInfo().installed?.version ?? null;
+  }
+
+  #clearStaleUpdateIfSuperseded(): void {
+    const currentVersion = this.#resolveCurrentVersion();
+    if (!currentVersion) return;
+
+    const trackedVersion = this.#stagedVersion ?? this.#available?.version ?? null;
+    if (!trackedVersion || compareSemver(trackedVersion, currentVersion) > 0) return;
+
+    this.#available = null;
+    this.#stagedBundleDir = null;
+    this.#stagedVersion = null;
+    this.#bytesDownloaded = 0;
+    this.#bytesTotal = 0;
+    this.#error = null;
+    if (this.#phase !== 'downloading' && this.#phase !== 'verifying' && this.#phase !== 'extracting' && this.#phase !== 'applying') {
+      this.#phase = 'idle';
+    }
+  }
+
   getStatus(): SidecarUpdateStatus {
+    this.#clearStaleUpdateIfSuperseded();
     const activeVersion = this.#sidecarHost.activeManifest?.version ?? null;
 
     const progress =
@@ -282,9 +305,9 @@ export class SidecarUpdater {
         .sort((a, b) => compareSemver(b.version, a.version));
 
       const candidate = matching[0] ?? null;
-      const activeVersion = this.#sidecarHost.activeManifest?.version ?? null;
+      const currentVersion = this.#resolveCurrentVersion();
 
-      if (candidate && (!activeVersion || compareSemver(candidate.version, activeVersion) > 0)) {
+      if (candidate && (!currentVersion || compareSemver(candidate.version, currentVersion) > 0)) {
         if (
           this.#stagedVersion === candidate.version &&
           this.#stagedBundleDir &&
@@ -300,7 +323,9 @@ export class SidecarUpdater {
         }
       } else {
         this.#available = null;
-        if (previousPhase === 'idle' || previousPhase === 'error' || previousPhase === 'rolled_back') {
+        this.#stagedBundleDir = null;
+        this.#stagedVersion = null;
+        if (previousPhase === 'idle' || previousPhase === 'error' || previousPhase === 'rolled_back' || previousPhase === 'ready') {
           this.#phase = 'idle';
         }
       }
@@ -481,6 +506,14 @@ export class SidecarUpdater {
     const nextBundleDir = this.#stagedBundleDir;
     const previousBundleDir = this.#sidecarHost.activeBundleDir;
     const nextVersion = this.#stagedVersion;
+    const currentVersion = this.#resolveCurrentVersion();
+
+    if (nextVersion && currentVersion && compareSemver(nextVersion, currentVersion) <= 0) {
+      this.#clearStaleUpdateIfSuperseded();
+      throw new Error(
+        `Refusing to downgrade Pro module from v${currentVersion} to v${nextVersion}.`,
+      );
+    }
 
     this.#phase = 'applying';
     this.#error = null;
@@ -521,6 +554,34 @@ export class SidecarUpdater {
 
       return this.getStatus();
     }
+  }
+
+  clearDownloadedBundles(): number {
+    this.cancel();
+    this.#stagedBundleDir = null;
+    this.#stagedVersion = null;
+    this.#available = null;
+    this.#bytesDownloaded = 0;
+    this.#bytesTotal = 0;
+    this.#error = null;
+    this.#phase = 'idle';
+
+    let removedVariantCount = 0;
+
+    if (fs.existsSync(this.#variantsDir)) {
+      for (const entry of fs.readdirSync(this.#variantsDir)) {
+        fs.rmSync(path.join(this.#variantsDir, entry), { force: true, recursive: true });
+        removedVariantCount += 1;
+      }
+    }
+
+    if (fs.existsSync(this.#stagingDir)) {
+      for (const entry of fs.readdirSync(this.#stagingDir)) {
+        fs.rmSync(path.join(this.#stagingDir, entry), { force: true, recursive: true });
+      }
+    }
+
+    return removedVariantCount;
   }
 
   #pruneOldVariants(activeDir: string, previousDir: string | null): void {

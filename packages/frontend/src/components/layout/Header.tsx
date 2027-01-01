@@ -3,6 +3,7 @@ import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Home, Menu, Moon, Sun } from 'lucide-react';
 
+import { registry } from '@/lib/registry';
 import { Button } from '@/components/ui/button';
 import { useUIStore } from '@/store/useUIStore';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink } from '@/components/ui/breadcrumb';
@@ -10,6 +11,7 @@ import { BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/component
 
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { UpdateStatusIndicator } from './UpdateStatusIndicator';
+import { WorkerStatusIndicator } from './WorkerStatusIndicator';
 import { SystemStorageIndicator } from './SystemStorageIndicator';
 
 
@@ -74,6 +76,7 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-2">
+        <WorkerStatusIndicator />
         <UpdateStatusIndicator />
         <SystemStorageIndicator />
         <div className="mx-1 h-5 w-px bg-slate-200/60 dark:bg-slate-800/80" />
@@ -87,6 +90,7 @@ export function Header() {
         >
           {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
+        {registry.renderSlot('header-user')}
       </div>
     </header>
   );

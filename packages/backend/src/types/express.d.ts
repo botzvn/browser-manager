@@ -17,6 +17,7 @@ declare module "express" {
   interface Router {
     delete(path: string, handler: (...args: never[]) => unknown): Router;
     get(path: string, handler: (...args: never[]) => unknown): Router;
+    patch(path: string, handler: (...args: never[]) => unknown): Router;
     post(path: string, handler: (...args: never[]) => unknown): Router;
     put(path: string, handler: (...args: never[]) => unknown): Router;
     use(...args: unknown[]): Router;

@@ -6,7 +6,7 @@ import { resolveSafeUiAssetPath } from './sidecar-manifest.js';
 import type { SidecarHost } from './sidecar-host.js';
 import type { SidecarUpdater } from './sidecar-updater.js';
 import type { ReleaseManifestEntry } from './sidecar.types.js';
-import type { NextFunction, Request, Response, Router } from 'express';
+import type { NextFunction, Request, RequestHandler, Response, Router } from 'express';
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = Object.freeze({
   css: 'text/css; charset=utf-8',
@@ -20,19 +20,27 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = Object.freeze({
 });
 
 
-export function createSidecarRoutes(sidecarHost: SidecarHost, sidecarUpdater?: SidecarUpdater): Router {
+export function createSidecarRoutes(
+  sidecarHost: SidecarHost,
+  sidecarUpdater?: SidecarUpdater,
+  authMiddleware?: RequestHandler,
+): Router {
   const router = express.Router();
+  const protectedModulesRouter = express.Router();
+  if (authMiddleware) {
+    protectedModulesRouter.use(authMiddleware);
+  }
 
   router.get('/modules', (_req: Request, res: Response) => {
     res.json(sidecarHost.getInfo());
   });
 
   if (sidecarUpdater) {
-    router.get('/modules/update/status', (_req: Request, res: Response) => {
+    protectedModulesRouter.get('/update/status', (_req: Request, res: Response) => {
       res.json(sidecarUpdater.getStatus());
     });
 
-    router.post('/modules/update/check', async (req: Request, res: Response, next: NextFunction) => {
+    protectedModulesRouter.post('/update/check', async (req: Request, res: Response, next: NextFunction) => {
       try {
         const body = (req.body ?? {}) as { manifestUrl?: string };
         const status = await sidecarUpdater.check(body.manifestUrl);
@@ -42,7 +50,7 @@ export function createSidecarRoutes(sidecarHost: SidecarHost, sidecarUpdater?: S
       }
     });
 
-    router.post('/modules/update/start', async (req: Request, res: Response, next: NextFunction) => {
+    protectedModulesRouter.post('/update/start', async (req: Request, res: Response, next: NextFunction) => {
       try {
         const body = (req.body ?? {}) as { entry?: ReleaseManifestEntry };
         if (!body.entry && !sidecarUpdater.getStatus().available) {
@@ -65,11 +73,11 @@ export function createSidecarRoutes(sidecarHost: SidecarHost, sidecarUpdater?: S
       }
     });
 
-    router.post('/modules/update/cancel', (_req: Request, res: Response) => {
+    protectedModulesRouter.post('/update/cancel', (_req: Request, res: Response) => {
       res.json(sidecarUpdater.cancel());
     });
 
-    router.post('/modules/update/activate', async (_req: Request, res: Response, next: NextFunction) => {
+    protectedModulesRouter.post('/update/activate', async (_req: Request, res: Response, next: NextFunction) => {
       try {
         const status = await sidecarUpdater.activate();
         res.json(status);
@@ -79,7 +87,26 @@ export function createSidecarRoutes(sidecarHost: SidecarHost, sidecarUpdater?: S
     });
   }
 
-  router.post('/modules/reload', async (_req: Request, res: Response, next: NextFunction) => {
+  protectedModulesRouter.post('/activate', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const info = await sidecarHost.activateInstalled();
+      res.json(info);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('No installed Pro module')) {
+        res.status(404).json({
+          error: {
+            code: 'MODULE_NOT_INSTALLED',
+            message: error.message,
+          },
+        });
+
+        return;
+      }
+      next(error);
+    }
+  });
+
+  protectedModulesRouter.post('/reload', async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const info = await sidecarHost.reload();
       res.json(info);
@@ -88,10 +115,26 @@ export function createSidecarRoutes(sidecarHost: SidecarHost, sidecarUpdater?: S
     }
   });
 
-  router.delete('/modules/active', async (_req: Request, res: Response, next: NextFunction) => {
+  protectedModulesRouter.delete('/active', async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const info = await sidecarHost.deactivate();
-      res.json(info);
+      const query = (req.query ?? {}) as Record<string, unknown>;
+      const queryFlag = query.removeBundle;
+      const bodyFlag =
+        req.body && typeof req.body === 'object' ? (req.body as { removeBundle?: unknown }).removeBundle : undefined;
+      const removeBundle: boolean = queryFlag === '1' || queryFlag === 'true' || bodyFlag === true;
+
+      if (removeBundle && sidecarUpdater) {
+        sidecarUpdater.cancel();
+      }
+
+      const info = await sidecarHost.deactivate({ removeBundle });
+      const removedVariantCount = removeBundle && sidecarUpdater ? sidecarUpdater.clearDownloadedBundles() : 0;
+
+      res.json({
+        ...info,
+        removedBundle: removeBundle,
+        removedVariantCount,
+      });
     } catch (error) {
       next(error);
     }
@@ -121,6 +164,8 @@ export function createSidecarRoutes(sidecarHost: SidecarHost, sidecarUpdater?: S
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.sendFile(assetPath);
   });
+
+  router.use('/modules', protectedModulesRouter);
 
   return router;
 }

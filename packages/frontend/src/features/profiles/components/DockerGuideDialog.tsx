@@ -16,7 +16,7 @@ interface DockerGuideDialogProps {
 
 export function DockerGuideDialog({ onOpenChange, open }: DockerGuideDialogProps) {
   const [copied, setCopied] = useState(false);
-  const command = "bash scripts/run-backend-dev.sh";
+  const command = "BOTZVN_WORKER_URL=http://127.0.0.1:18085 pnpm dev:api";
 
   const handleCopy = async () => {
     try {
@@ -34,17 +34,17 @@ export function DockerGuideDialog({ onOpenChange, open }: DockerGuideDialogProps
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Terminal className="text-primary h-5 w-5" />
-            Docker Environment Required
+            Browser Worker Required
           </DialogTitle>
           <DialogDescription className="text-foreground pt-2 text-sm leading-relaxed">
-            The current server/node is not running on Linux.
+            Core runs as a control plane and delegates Chromium execution to a browser worker.
             <br />
-            BotZVN's Chromium core requires a Linux environment with Xvfb to function properly. Please run this Node via Docker.
+            Start your browser-worker container and configure BOTZVN_WORKER_URL.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-2 pt-2 pb-4">
-          <p className="text-muted-foreground text-sm font-medium">Docker launch command:</p>
+          <p className="text-muted-foreground text-sm font-medium">Example configuration:</p>
           <div className="bg-muted flex items-center gap-2 rounded-md px-3 py-2">
             <code className="flex-1 font-mono text-sm">{command}</code>
             <Button size="icon-sm" variant="ghost" className="text-muted-foreground hover:text-foreground h-8 w-8" onClick={handleCopy} title="Copy command">

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Code, FileText, Network, Settings, Users } from 'lucide-react';
+import { ChevronLeft, Code, FileText, Network, Server, Settings, Users } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/store/useUIStore';
@@ -19,6 +19,7 @@ const coreMenuItems = [
   { icon: Network, label: 'Proxy', path: '/proxy' },
   { icon: Users, label: 'Groups', path: '/groups' },
   { icon: Code, label: 'API', path: '/developer' },
+  { icon: Server, label: 'Workers', path: '/workers', alwaysShow: true },
   { icon: Settings, label: 'Settings', path: '/settings', alwaysShow: true },
 ];
 

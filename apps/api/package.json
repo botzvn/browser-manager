@@ -7,7 +7,7 @@
   "scripts": {
     "start": "pnpm --filter @botzvn/backend build && node src/server.js",
     "dev": "node --watch src/server.js",
-    "check": "node --check src/server.js && NODE_ENV=test PORT=0 MANAGER_DATA_DIR=\"${MANAGER_DATA_DIR:-.botzvn-check-data}\" BROWSER_PATH=\"${BROWSER_PATH:-/bin/true}\" node -e \"import('./src/server.js').then(() => { console.log('api shell import ok'); process.exit(0); }).catch((err) => { console.error(err); process.exit(1); })\""
+    "check": "node --check src/server.js && NODE_ENV=test PORT=0 MANAGER_DATA_DIR=\"${MANAGER_DATA_DIR:-.botzvn-check-data}\" node -e \"import('./src/server.js').then(() => { console.log('api shell import ok'); process.exit(0); }).catch((err) => { console.error(err); process.exit(1); })\""
   },
   "dependencies": {
     "@botzvn/backend": "workspace:*"

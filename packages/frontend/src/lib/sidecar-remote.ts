@@ -1,4 +1,12 @@
-import { loadRemote, registerRemotes } from '@module-federation/runtime';
+import * as React from 'react';
+import * as ReactDOM from 'react-dom';
+
+import * as Sonner from 'sonner';
+import * as ReactDOMClient from 'react-dom/client';
+import * as ReactRouterDOM from 'react-router-dom';
+import * as ReactJsxRuntime from 'react/jsx-runtime';
+import * as ReactJsxDevRuntime from 'react/jsx-dev-runtime';
+import { getInstance, init, loadRemote, registerRemotes } from '@module-federation/runtime';
 
 import { registry } from './registry';
 
@@ -7,7 +15,9 @@ const SIDECAR_REMOTE_NAME = 'botzvn_sidecar';
 
 export interface ActiveSidecarMeta {
   apiPrefixes: string[];
+  capabilities?: string[];
   coreApiVersion: string;
+  devMode?: boolean;
   enabledFeatures: string[];
   id: string;
   status: string;
@@ -35,13 +45,79 @@ export interface SidecarRemoteModule {
 }
 
 let loadedBundleKey: string | null = null;
+let activeSidecarFeatures: ReadonlySet<string> = new Set();
+let activeSidecarRequiresAuth = false;
+let lastLoadError: string | null = null;
 let inFlightLoad: Promise<boolean> | null = null;
+
+
+export function getLastSidecarLoadError(): string | null {
+  return lastLoadError;
+}
+
+
+export function hasActiveSidecarFeature(feature: string): boolean {
+  return activeSidecarFeatures.has(feature);
+}
+
+
+export function doesActiveSidecarRequireAuth(): boolean {
+  return activeSidecarRequiresAuth;
+}
+
+
+function ensureHostRuntimeInitialized(): void {
+  if (getInstance()) return;
+
+  init({
+    name: 'botzvn_host',
+    remotes: [],
+    shared: {
+      react: {
+        lib: () => React,
+        shareConfig: { eager: true, requiredVersion: '^19.0.0', singleton: true, strictVersion: false },
+        version: React.version || '19.2.4',
+      },
+      'react/jsx-runtime': {
+        lib: () => ReactJsxRuntime,
+        shareConfig: { eager: true, requiredVersion: '^19.0.0', singleton: true, strictVersion: false },
+        version: React.version || '19.2.4',
+      },
+      'react/jsx-dev-runtime': {
+        lib: () => ReactJsxDevRuntime,
+        shareConfig: { eager: true, requiredVersion: '^19.0.0', singleton: true, strictVersion: false },
+        version: React.version || '19.2.4',
+      },
+      'react-dom': {
+        lib: () => ReactDOM,
+        shareConfig: { eager: true, requiredVersion: '^19.0.0', singleton: true, strictVersion: false },
+        version: React.version || '19.2.4',
+      },
+      'react-dom/client': {
+        lib: () => ReactDOMClient,
+        shareConfig: { eager: true, requiredVersion: '^19.0.0', singleton: true, strictVersion: false },
+        version: React.version || '19.2.4',
+      },
+      'react-router-dom': {
+        lib: () => ReactRouterDOM,
+        shareConfig: { eager: true, requiredVersion: '^7.0.0', singleton: true, strictVersion: false },
+        version: '7.13.2',
+      },
+      sonner: {
+        lib: () => Sonner,
+        shareConfig: { eager: true, requiredVersion: '^2.0.0', singleton: true, strictVersion: false },
+        version: '2.0.7',
+      },
+    },
+  });
+}
 
 
 function resolveRemoteEntryUrl(rawEntry: string, cacheKey: string): string {
   const base = /^https?:\/\//i.test(rawEntry)
     ? rawEntry
     : `${window.location.origin}${rawEntry.startsWith('/') ? '' : '/'}${rawEntry}`;
+
   const sep = base.includes('?') ? '&' : '?';
 
   return `${base}${sep}b=${encodeURIComponent(cacheKey)}`;
@@ -66,8 +142,11 @@ export async function loadActiveSidecarRemote(): Promise<boolean> {
       return false;
     }
 
+    const devRemoteUrl = String(import.meta.env?.VITE_SIDECAR_REMOTE_URL || '').trim();
     const active = payload?.active;
-    if (!active || payload.status !== 'ready' || !active.uiEntry) {
+    activeSidecarFeatures = new Set(active && payload.status === 'ready' ? (active.enabledFeatures ?? []) : []);
+    activeSidecarRequiresAuth = Boolean(active?.capabilities?.includes('auth'));
+    if (!active || payload.status !== 'ready' || (!active.uiEntry && !devRemoteUrl)) {
       return false;
     }
 
@@ -79,16 +158,19 @@ export async function loadActiveSidecarRemote(): Promise<boolean> {
       return false;
     }
 
-    const bundleKey = `${active.id}@${active.variant}@${active.version}`;
+    const remoteEntryUrl = devRemoteUrl || resolveRemoteEntryUrl(active.uiEntry!, `${active.id}@${active.variant}@${active.version}`);
+    const bundleKey = devRemoteUrl ? `dev@${devRemoteUrl}` : `${active.id}@${active.variant}@${active.version}`;
     if (loadedBundleKey === bundleKey) {
       return true;
     }
 
     try {
+      ensureHostRuntimeInitialized();
+
       registerRemotes(
         [
           {
-            entry: resolveRemoteEntryUrl(active.uiEntry, bundleKey),
+            entry: remoteEntryUrl,
             name: SIDECAR_REMOTE_NAME,
             type: 'module',
           },
@@ -104,15 +186,15 @@ export async function loadActiveSidecarRemote(): Promise<boolean> {
         return false;
       }
 
-      await register({ registry, sidecar: active });
+      await register({ registry, sidecar: devRemoteUrl ? { ...active, devMode: true } : active });
       loadedBundleKey = bundleKey;
+      lastLoadError = null;
 
       return true;
     } catch (error) {
-      console.warn(
-        `[SidecarRemote] Failed to load sidecar UI remote (${bundleKey}):`,
-        error instanceof Error ? error.message : String(error),
-      );
+      const message = error instanceof Error ? error.message : String(error);
+      lastLoadError = message;
+      console.warn(`[SidecarRemote] Failed to load sidecar UI remote (${bundleKey}):`, message);
 
       return false;
     }

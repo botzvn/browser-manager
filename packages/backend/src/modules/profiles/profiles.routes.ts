@@ -12,7 +12,7 @@ import { runtimeManager as defaultRuntimeManager, logProfileActivity, resolveSes
 
 import type { ProfilesRepository } from './profiles.repository.js';
 import type { ProfileData, ProfileRecord } from './profiles.interface.js';
-import type { ProfileRuntimeManager } from '../../runtime/profile-runtime-manager.js';
+import type { WorkerRuntimeClient } from '../../runtime/worker-runtime-client.js';
 
 const logger = getLogger('core');
 
@@ -46,7 +46,7 @@ interface AccessContext {
   userId: string | null;
 }
 
-type RuntimeManagerLike = ProfileRuntimeManager;
+type RuntimeManagerLike = WorkerRuntimeClient;
 
 interface ProfileRouteDependencies {
   profilesRepository?: unknown;
@@ -87,7 +87,7 @@ function readString(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-type RuntimeStartContext = Exclude<NonNullable<Parameters<ProfileRuntimeManager['start']>[1]>['context'], undefined>;
+type RuntimeStartContext = DynamicRecord | null;
 
 
 function readRuntimeContext(value: unknown): RuntimeStartContext {
@@ -109,12 +109,12 @@ function getPublicHttpScheme(req: ProfileRequest): 'http' | 'https' {
 
 async function fetchCdpJson(runtimeManager: RuntimeManagerLike, profileId: string, path: string): Promise<unknown> {
   const runtime = runtimeManager.get(profileId);
-  if (!runtime) {
-    const error = Object.assign(new Error('Profile is not running'), { statusCode: 404 });
+  if (!runtime || !runtime.cdpUrl) {
+    const error = Object.assign(new Error('Profile CDP endpoint is not available'), { statusCode: 404 });
     throw error;
   }
 
-  const res = await fetch(`http://127.0.0.1:${runtime.cdpPort}${path}`);
+  const res = await fetch(`${runtime.cdpUrl.replace(/\/+$/, '')}${path}`);
   if (!res.ok) throw new Error(`CDP returned HTTP ${res.status}`);
 
   return res.json();
@@ -358,11 +358,15 @@ export function createProfileRoutes({
     if (hasResourceSaving || !input) return;
 
     input.resourceSavingMode = 'light';
+    input.mediaSavingMode = 'off';
+    input.blockedUrls = [];
     input.renderingMode = 'inherit';
     input.renderingStrategy = 'adaptive';
     input.memoryMode = 'off';
     input.runtimeScaleMode = 'off';
     input.runtimeScale = 0.5;
+    input.nativeDisplayStrategy = 'isolated_slots';
+    input.concurrencyConfig = null;
     input.startupArgs = [];
   }
 
@@ -680,11 +684,15 @@ export function createProfileRoutes({
 
       if (!hasResourceSaving) {
         delete input.resourceSavingMode;
+        delete input.mediaSavingMode;
+        delete input.blockedUrls;
         delete input.renderingMode;
         delete input.renderingStrategy;
         delete input.memoryMode;
         delete input.runtimeScaleMode;
         delete input.runtimeScale;
+        delete input.nativeDisplayStrategy;
+        delete input.concurrencyConfig;
         delete input.startupArgs;
       }
 
@@ -815,14 +823,6 @@ export function createProfileRoutes({
         // crash recovery, etc.) treat it as a successful stop so the DB and UI
         // always reflect the correct stopped state.
         if (getErrorProperty(err, 'code') !== 'PROFILE_NOT_RUNNING') throw err;
-
-        if (
-          runtimeManager &&
-          runtimeManager._contextManager &&
-          typeof runtimeManager._contextManager.stopAllByProfile === 'function'
-        ) {
-          await runtimeManager._contextManager.stopAllByProfile(req.params.id, 'profile_stop').catch(() => {});
-        }
         result = { ok: true };
       }
 
@@ -867,20 +867,20 @@ export function createProfileRoutes({
 
       try {
         const viewer = await runtimeManager.startViewer(req.params.id, requestedContextId);
-        await runtimeManager.promoteLaunchOriginToUser?.(req.params.id);
 
-        const runtimeContextId =
-          readString((viewer as DynamicRecord)?.runtimeContextId) ||
-          runtimeManager.get(req.params.id)?.contextId ||
-          null;
-
-        const wsPath =
-          readString((viewer as DynamicRecord)?.wsPath) ||
-          `/api/v1/profiles/${req.params.id}/vnc`;
+        const runtimeContextId = runtimeManager.get(req.params.id)?.contextId || null;
+        const wsPath = viewer.wsPath || `/api/v1/profiles/${req.params.id}/vnc`;
 
         return res.json({ ...viewer, runtimeContextId, wsPath });
       } catch (err) {
-        if (getErrorProperty(err, 'code') === 'PROFILE_NOT_RUNNING' || getErrorProperty(err, 'status') === 404) {
+        const errCode = getErrorProperty(err, 'code');
+
+        const isColdStartRequired =
+          errCode === 'PROFILE_NOT_RUNNING' ||
+          errCode === 'LAUNCH_CONTEXT_REQUIRED' ||
+          getErrorProperty(err, 'status') === 404;
+
+        if (isColdStartRequired) {
           try {
             // Auto-start profile if it is not currently running
             await runtimeManager.start(profile, {
@@ -898,26 +898,16 @@ export function createProfileRoutes({
               profileName: profile.name,
             });
           } catch (startErr) {
-            // Handle concurrent start race condition
-            if (
-              getErrorProperty(startErr, 'code') !== 'PROFILE_ALREADY_RUNNING' &&
-              getErrorProperty(startErr, 'status') !== 409
-            ) {
+            // Only ignore concurrent-start race; surface real 409 errors such as THREAD_LIMIT_REACHED.
+            if (getErrorProperty(startErr, 'code') !== 'PROFILE_ALREADY_RUNNING') {
               throw startErr;
             }
           }
 
           // Retry starting viewer now that profile is running
           const viewer = await runtimeManager.startViewer(req.params.id, requestedContextId);
-
-          const runtimeContextId =
-            readString((viewer as DynamicRecord)?.runtimeContextId) ||
-            runtimeManager.get(req.params.id)?.contextId ||
-            null;
-
-          const wsPath =
-            readString((viewer as DynamicRecord)?.wsPath) ||
-            `/api/v1/profiles/${req.params.id}/vnc`;
+          const runtimeContextId = runtimeManager.get(req.params.id)?.contextId || null;
+          const wsPath = viewer.wsPath || `/api/v1/profiles/${req.params.id}/vnc`;
 
           return res.json({ ...viewer, runtimeContextId, wsPath });
         }

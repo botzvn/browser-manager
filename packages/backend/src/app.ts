@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 
+import { config } from './config.js';
 import * as defaultContext from './context.js';
 import { AppError, getErrorMessage } from './errors.js';
 import { logger as getLogger } from './utils/logger.js';
@@ -10,14 +11,16 @@ import setupRoutes from './modules/setup/setup.routes.js';
 import groupRoutes from './modules/groups/groups.routes.js';
 import { camelCaseJsonMiddleware } from './utils/api-case.js';
 import { createMcpRouter } from './modules/mcp/mcp.routes.js';
+import { createSessionMiddleware } from './middleware/auth.js';
 import { developerDocs, openApiSpec } from './docs/openapi.js';
 import { requireDatabase } from './middleware/db.middleware.js';
+import { createWorkerRoutes } from './modules/workers/workers.routes.js';
 import { createMcpApiKeyRouter } from './modules/mcp/mcpApiKey.routes.js';
-import { createRuntimeRoutes } from './modules/runtime/runtime.routes.js';
 import { createSidecarRoutes } from './modules/sidecar/sidecar.routes.js';
 import { createProfileRoutes } from './modules/profiles/profiles.routes.js';
 import { createExternalApiRoutes } from './modules/external/externalApi.routes.js';
 import { createWorkerBrowserInvoker } from './modules/mcp/worker-browser-invoker.js';
+import { createRuntimeProxyRoutes } from './modules/runtime-proxy/runtime-proxy.routes.js';
 
 import type { NextFunction, Request, RequestHandler, Response, Router } from 'express';
 import type { CreateApiRouterDependencies, CreateAppOptions, CreatedApp, ErrorHandler } from './app.interface.js';
@@ -83,9 +86,7 @@ function createOpenApiJsonRouter(): Router {
 
 
 function createApiRouter(dependencies: CreateApiRouterDependencies): Router {
-  const { contextManager, hostManager, profilesRepository } = dependencies;
-  const { routeMiddleware, runtimeManager, scheduler, viewerCursorHub } = dependencies;
-
+  const { routeMiddleware, runtimeManager } = dependencies;
   const apiRouter = express.Router();
 
   apiRouter.use('/', setupRoutes);
@@ -100,29 +101,6 @@ function createApiRouter(dependencies: CreateApiRouterDependencies): Router {
   const groupMws = [requireDatabase, ...(routeMiddleware.groups || [])];
   apiRouter.use('/groups', ...groupMws, groupRoutes);
 
-  // Runtime hosts/contexts act on profiles, so they need the same access
-  // context as profile routes before resolving a profile ID.
-  const runtimeMws = [requireDatabase, ...(routeMiddleware.profiles || []), ...(routeMiddleware.runtime || [])];
-
-  const runtimeRoutes = createRuntimeRoutes({
-    contextManager,
-    hostManager,
-    runtimeManager,
-    scheduler,
-    viewerCursorHub,
-    getProfileById: async (id, req) => {
-      const accessContext = req?.profileAccessContext ?? {
-        includeGuestProfiles: false,
-        mode: 'guest',
-        permissions: new Set(),
-        userId: null,
-      };
-      return profilesRepository.get(accessContext, id);
-    },
-  });
-
-  apiRouter.use('/', ...runtimeMws, runtimeRoutes);
-
   return apiRouter;
 }
 
@@ -132,14 +110,12 @@ function createDefaultNotFoundHandler(): RequestHandler {
     const isApiRoute = req.originalUrl.startsWith('/api/v1/') || req.originalUrl.startsWith('/open-api/v1/');
     if (isApiRoute) {
       res.status(404).json({ error: 'Route not found' });
-
       return;
     }
 
     const indexPath = path.resolve('public/index.html');
     if (fs.existsSync(indexPath)) {
       res.sendFile(indexPath);
-
       return;
     }
 
@@ -184,17 +160,13 @@ function createDefaultErrorHandler(): ErrorHandler {
 export function createApp(options: CreateAppOptions = {}): CreatedApp {
   const { errorHandler, notFoundHandler } = options;
   const { cdpBridge = defaultContext.cdpBridge, clipboardBridge = defaultContext.clipboardBridge } = options;
-  const { contextManager = defaultContext.contextManager, globalMiddleware = [] } = options;
-  const { hostManager = defaultContext.hostManager, profilesRepository = defaultContext.profilesRepository } = options;
-  const { routeMiddleware = {}, routePlugins = [], runtimeCdpRouter = defaultContext.runtimeCdpRouter } = options;
+  const { globalMiddleware = [], routeMiddleware = {}, routePlugins = [] } = options;
   const { sidecarHost, sidecarUpdater } = options;
-  const { runtimeManager = defaultContext.runtimeManager, scheduler = defaultContext.scheduler } = options;
-  const { viewerCursorHub = defaultContext.viewerCursorHub, vncBridge = defaultContext.vncBridge } = options;
+  const { runtimeManager = defaultContext.runtimeManager, vncBridge = defaultContext.vncBridge } = options;
 
   const app = express();
 
   if (sidecarHost) {
-    // Proxy matching sidecar prefixes before body-parsing so binary/large payloads stream cleanly over UDS.
     app.use(sidecarHost.createProxyMiddleware());
   }
 
@@ -210,19 +182,70 @@ export function createApp(options: CreateAppOptions = {}): CreatedApp {
     app.use(plugin.path, plugin.router);
   }
 
+  const sessionMiddleware = createSessionMiddleware({ sidecarHost });
+
+  const mergedRouteMiddleware = {
+    ...routeMiddleware,
+    groups: [sessionMiddleware, ...(routeMiddleware.groups || [])],
+    profiles: [sessionMiddleware, ...(routeMiddleware.profiles || [])],
+    proxy: [sessionMiddleware, ...(routeMiddleware.proxy || [])],
+  };
+
   const apiRouter = createApiRouter({
-    contextManager,
-    hostManager,
-    profilesRepository,
-    routeMiddleware,
+    routeMiddleware: mergedRouteMiddleware,
     runtimeManager,
-    scheduler,
-    viewerCursorHub,
   });
 
   if (sidecarHost) {
-    app.use('/api/v1', createSidecarRoutes(sidecarHost, sidecarUpdater));
+    app.use('/api/v1', createSidecarRoutes(sidecarHost, sidecarUpdater, sessionMiddleware));
   }
+
+  if (defaultContext.workersRepository) {
+    app.use(
+      '/api/v1',
+      requireDatabase,
+      createWorkerRoutes({
+        authMiddleware: sessionMiddleware,
+        runtimeManager,
+        sidecarHost,
+        workersRepository: defaultContext.workersRepository,
+        resolvePolicy: async () => {
+          if (!sidecarHost?.isReady()) {
+            return { maxWorkers: 1, poolActive: false };
+          }
+          const active = sidecarHost.activeManifest;
+          const hasPool = Boolean(active?.enabledFeatures?.includes('worker-pool'));
+          if (!hasPool) {
+            return { maxWorkers: 1, poolActive: false };
+          }
+          try {
+            const policy = await sidecarHost.requestInternalJson<{ maxWorkers?: number; poolActive?: boolean }>(
+              'POST',
+              '/api/v1/worker-pool/internal/policy',
+              {},
+            );
+
+            return {
+              maxWorkers: Math.max(1, Math.trunc(policy?.maxWorkers ?? 1)),
+              poolActive: Boolean(policy?.poolActive ?? true),
+            };
+          } catch {
+            return { maxWorkers: 1, poolActive: true };
+          }
+        },
+      }),
+    );
+  }
+
+  app.use(
+    '/api/v1',
+    createRuntimeProxyRoutes({
+      authMiddleware: sessionMiddleware,
+      profilesRepository: defaultContext.profilesRepository,
+      runtimeManager,
+      workersRepository: defaultContext.workersRepository,
+    }),
+  );
 
   app.use('/api/v1', apiRouter);
 
@@ -237,25 +260,32 @@ export function createApp(options: CreateAppOptions = {}): CreatedApp {
     app.use(plugin.path, plugin.router);
   }
 
-  const workerUrl = process.env.BOTZVN_WORKER_URL?.trim();
-  const workerToken = process.env.BOTZVN_WORKER_TOKEN?.trim() || '';
-
   const hasPluginMcpKeys = routePlugins.some((entry) => entry.path === '/api/v1/mcp');
   const hasPluginMcp = routePlugins.some((entry) => entry.path === '/mcp' || entry.path.startsWith('/mcp/'));
 
   if (!hasPluginMcpKeys) {
-    app.use('/api/v1/mcp', requireDatabase, createMcpApiKeyRouter());
+    app.use('/api/v1/mcp', requireDatabase, createMcpApiKeyRouter({ authMiddleware: sessionMiddleware }));
   }
 
   if (!hasPluginMcp) {
     app.use(
       '/mcp',
       createMcpRouter({
-        invokeBrowserTool: workerUrl
-          ? createWorkerBrowserInvoker({
-              resolveWorker: async () => ({ id: 'default', token: workerToken, url: workerUrl }),
-            })
-          : undefined,
+        invokeBrowserTool: createWorkerBrowserInvoker({
+          resolveWorker: async () => {
+            if (defaultContext.workersRepository) {
+              const worker = await defaultContext.workersRepository.getDefaultWithSecret();
+              if (worker) {
+                return { id: worker.id, token: worker.token, url: worker.url };
+              }
+            }
+            if (config.workerUrl) {
+              return { id: 'default', token: config.workerToken, url: config.workerUrl };
+            }
+
+            return null;
+          },
+        }),
       }),
     );
   }
@@ -267,9 +297,6 @@ export function createApp(options: CreateAppOptions = {}): CreatedApp {
     app,
     cdpBridge,
     clipboardBridge,
-    contextManager,
-    hostManager,
-    runtimeCdpRouter,
     runtimeManager,
     ...(sidecarHost ? { sidecarHost } : {}),
     ...(sidecarUpdater ? { sidecarUpdater } : {}),

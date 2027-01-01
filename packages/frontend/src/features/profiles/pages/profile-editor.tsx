@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -6,7 +6,6 @@ import { Cookie, Fingerprint, Globe, Loader2, Puzzle, Settings, Sliders } from '
 
 import { registry } from '@/lib/registry';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useUIStore } from '@/store/useUIStore';
 import { handleApiError } from '@/lib/error-handler';
 import { getErrorMessage, request } from '@/lib/request';
@@ -26,7 +25,6 @@ import { AdvancedSection } from '../components/sections/AdvancedSection';
 import { FingerprintSection } from '../components/sections/FingerprintSection';
 import { FormRow, SectionDivider, TabButton } from '../components/FormLayoutUtils';
 import { buildProfilePayload, buildRandomizedProfileIdentity, generateUA } from '../helpers';
-import { ProfileExtensionsPicker as ExtensionsPicker } from '../../extensions/ProfileExtensionsPicker';
 import { getDefaultHardware, getDefaultProfileForm, mapProfileToForm, parseProxyPaste } from '../helpers';
 
 import type { ProfileForm, ProxyCheckResult, WebglOption, WebglOptionsResponse } from '../../profiles/types';
@@ -158,8 +156,7 @@ export function ProfileEditor() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [cookieText, setCookieText] = useState('');
-  const [workers, setWorkers] = useState<Array<{ id: string; status: string }>>([]);
-  const [homeWorkerId, setHomeWorkerId] = useState('');
+  const [, setRegistryTick] = useState(0);
 
   const [proxyTab, setProxyTab] = useState('Custom');
 
@@ -200,6 +197,16 @@ export function ProfileEditor() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const afterSaveHooksRef = useRef<Set<(profileId: string) => Promise<void>>>(new Set());
+
+  const registerAfterSave = useCallback((hook: (profileId: string) => Promise<void>) => {
+    afterSaveHooksRef.current.add(hook);
+
+    return () => {
+      afterSaveHooksRef.current.delete(hook);
+    };
+  }, []);
 
   const isEditing = !!editingProfileId;
 
@@ -294,11 +301,8 @@ export function ProfileEditor() {
         savedProfileId = created?.id;
       }
 
-      if (workers.length > 0 && savedProfileId) {
-        await request(`/workers/profiles/${encodeURIComponent(savedProfileId)}/home-worker`, {
-          body: JSON.stringify({ workerId: homeWorkerId || null }),
-          method: 'POST',
-        }).catch(() => {});
+      if (savedProfileId && afterSaveHooksRef.current.size > 0) {
+        await Promise.allSettled([...afterSaveHooksRef.current].map((hook) => hook(savedProfileId!)));
       }
 
       if (form.proxy_host && form.proxy_port) {
@@ -422,19 +426,12 @@ export function ProfileEditor() {
   }, [editingProfileId]);
 
   useEffect(() => {
-    request<Array<{ id: string; status: string }>>('/workers')
-      .then((list) => setWorkers(Array.isArray(list) ? list : []))
-      .catch(() => setWorkers([]));
+    const unsubscribe = registry.subscribe(() => setRegistryTick((n) => n + 1));
 
-    if (editingProfileId) {
-      request<Array<{ homeWorkerId: string | null; id: string }>>('/workers/profiles')
-        .then((list) => {
-          const matched = Array.isArray(list) ? list.find((item) => item.id === editingProfileId) : undefined;
-          setHomeWorkerId(matched?.homeWorkerId ?? '');
-        })
-        .catch(() => {});
-    }
-  }, [editingProfileId]);
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     if (!editingProfileId) {
@@ -565,7 +562,7 @@ export function ProfileEditor() {
                 {t('editor.tabs.fingerprint')}
               </span>
             </TabButton>
-            {isEditing && (
+            {isEditing && registry.hasSlot('profile.editor.extensions') && (
               <TabButton active={activeTab === 'extensions'} onClick={() => handleTabClick('extensions')}>
                 <span className="flex items-center gap-1.5">
                   <Puzzle className="h-3.5 w-3.5" />
@@ -610,28 +607,12 @@ export function ProfileEditor() {
           >
             <GeneralSection form={form} groups={groups} handleOSChange={handleOSChange} updateField={updateField} />
 
-            {workers.length > 0 && (
-              <div className="pb-4">
-                <FormRow label={t('editor.general.homeWorker', 'Home Worker')}>
-                  <Select
-                    onValueChange={(value) => setHomeWorkerId(value === '__auto__' ? '' : value)}
-                    value={homeWorkerId || '__auto__'}
-                  >
-                    <SelectTrigger className="h-8 w-full max-w-xs px-4 transition-all outline-none" size="lg">
-                      <SelectValue placeholder={t('editor.general.homeWorkerAuto', 'Auto (pool)')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__auto__">{t('editor.general.homeWorkerAuto', 'Auto (pool)')}</SelectItem>
-                      {workers.map((worker) => (
-                        <SelectItem key={worker.id} value={worker.id}>
-                          {worker.id} ({worker.status})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormRow>
-              </div>
-            )}
+            {registry.renderSlot('profile.editor.general-extra', {
+              isEditing,
+              profileId: editingProfileId,
+              registerAfterSave,
+              t,
+            })}
 
             <ProxySection
               form={form}
@@ -657,12 +638,12 @@ export function ProfileEditor() {
               webglStatus={webglStatus}
             />
 
-            {isEditing && editingProfileId && (
+            {isEditing && editingProfileId && registry.hasSlot('profile.editor.extensions') && (
               <div className="space-y-4 py-8 sm:space-y-6 md:space-y-8" id="section-extensions">
                 <SectionDivider label={t('editor.tabs.extensions', 'Extensions')} />
                 <FormRow label={t('editor.extensions.title', 'Chrome Extensions')}>
                   <div className="w-full">
-                    <ExtensionsPicker profileId={editingProfileId} />
+                    {registry.renderSlot('profile.editor.extensions', { profileId: editingProfileId })}
                   </div>
                 </FormRow>
               </div>

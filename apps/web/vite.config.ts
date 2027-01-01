@@ -32,7 +32,6 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '../../packages/frontend/src'),
-        '@botzvn/agent-contracts': path.resolve(__dirname, '../../packages/agent-contracts/src'),
         '@botzvn/frontend': path.resolve(__dirname, '../../packages/frontend/src'),
         '@botzvn/ui': path.resolve(__dirname, '../../packages/ui/src'),
       },
@@ -54,6 +53,11 @@ export default defineConfig(({ mode }) => {
           target: backendUrl,
         },
         '/open-api': {
+          changeOrigin: true,
+          configure: configureProxy,
+          target: backendUrl,
+        },
+        '/v1/browser': {
           changeOrigin: true,
           configure: configureProxy,
           target: backendUrl,
